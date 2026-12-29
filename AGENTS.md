@@ -50,6 +50,8 @@ Top of the tree: Western Nostratic (Afroasiatic, Indo-European, Kartvelian) and 
 - Interface strings in `web/js/i18n.js`: Russian and English are complete, 30 languages have only the
   main labels, `so` and `kl` have none on purpose. Native speakers have not read the labels for sv, cy,
   ga, am, ha, kk, mn, te, kn and et.
+- The site shows no long dashes (`—`, `–`): use other punctuation or a hyphen in the page texts. The map keeps its
+  dashes, and the exporter replaces them (`NOTE_DASHES`); `js/wiki-enricher.js` does so in Wikipedia's texts.
 - Default branch: `master`. Commit messages are short, in English or Russian ("today's work",
   "Сегодняшняя работа").
 

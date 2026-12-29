@@ -1,7 +1,7 @@
 /**
  * Interactive SVG Renderer for:
- *  - Radial Fan ("Веер языков") — concentric polar cladogram with family petals
- *  - Horizontal Cladogram ("Древо") — flowing left-to-right Bezier tree
+ *  - Radial Fan ("Веер языков"): concentric polar cladogram with family petals
+ *  - Horizontal Cladogram ("Древо"): flowing left-to-right Bezier tree
  * Supports pan, cursor-centered wheel zoom, animated camera fly-to, hover lineage tracing,
  * depth control, expand/collapse, and the 13 Semitic cross-classification arcs.
  */

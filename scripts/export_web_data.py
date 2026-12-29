@@ -40,7 +40,7 @@ FAMILY_META = {
         "glow": "rgba(91, 155, 243, 0.35)",
         "scripts": "संस्कृतम् · Ελληνικά · Кириллица · Latin · Հայերեն",
         "regionRu": "Европа, Юго-Западная и Южная Азия, глобально",
-        "summaryRu": "Крупнейшая по числу носителей языковая семья мира, охватывающая 10 основных ветвей — от древнейших анатолийской и тохарской до арийской, балто-славянской, германской, италийско-романской, кельтской, греко-армянской и палеобалканской.",
+        "summaryRu": "Крупнейшая по числу носителей языковая семья мира, охватывающая 10 основных ветвей: от древнейших анатолийской и тохарской до арийской, балто-славянской, германской, италийско-романской, кельтской, греко-армянской и палеобалканской.",
     },
     "6ncgkvcdj91vnmjd2i1gafr1ne": {
         "key": "kartvelian",
@@ -62,7 +62,7 @@ FAMILY_META = {
         "glow": "rgba(62, 196, 154, 0.35)",
         "scripts": "Türkçe · Монгол · ᠮᠠᠨᠵᡠ · 日本語 · 한국어",
         "regionRu": "Евразийская степь, Сибирь, Центральная и Восточная Азия",
-        "summaryRu": "Гипотетическая (дискуссионная) макросемья, объединяющая тюркские, монгольские, тунгусо-маньчжурские, а в расширенной версии — японо-рюкюские и корейские языки.",
+        "summaryRu": "Гипотетическая (дискуссионная) макросемья, объединяющая тюркские, монгольские, тунгусо-маньчжурские, а в расширенной версии также японо-рюкюские и корейские языки.",
     },
     "5ptg8e19ingku8ca6n0kjtguou": {
         "key": "dravidian",
@@ -84,7 +84,7 @@ FAMILY_META = {
         "glow": "rgba(67, 198, 219, 0.35)",
         "scripts": "Suomi · Magyar · Eesti · Коми · Ненэця",
         "regionRu": "Северная и Центральная Европа, Урал, Западная и Северная Сибирь",
-        "summaryRu": "Семья финно-угорских и самодийских языков — от венгерского, финского и эстонского до саамских, пермских, мордовских, марийских, обско-угорских и арктических самодийских.",
+        "summaryRu": "Семья финно-угорских и самодийских языков: от венгерского, финского и эстонского до саамских, пермских, мордовских, марийских, обско-угорских и арктических самодийских.",
     },
     "43pvuclpg43htr1n7f0j0b2nj7": {
         "key": "eskimo_aleut",
@@ -440,10 +440,40 @@ ARTICLE_FIXES = {
     "Шува": None,  # a surname
 }
 
+# The site shows no long dashes, but the map and Wikipedia's article names have them. A dash inside a range or a double
+# name becomes a hyphen, and one that leads to a place in a title becomes a comma. In a note it stands for a word or
+# another sign, so those phrases are listed here; the exporter warns about a dash that is left.
+NOTE_DASHES = {
+    "макросемьи — дискуссионные гипотезы": "макросемьи представляют собой дискуссионные гипотезы",
+    "† — вымерший язык или группа; (†) — практически вымерший / возрождаемый; ? — спорная": "«†» вымерший язык или группа; «(†)» практически вымерший / возрождаемый; «?» спорная",
+    "/ — альтернативные названия": "«/» альтернативные названия",
+    "халиджи) — Кувейт": "халиджи): Кувейт",
+    "Хецрона — в южносемитских": "Хецрона относились к южносемитским",
+    "в украинской диалектологии — как": "в украинской диалектологии как",
+    "«оскско-умбрские» — синонимичные названия": "«оскско-умбрские» служат синонимичными названиями",
+    "XV — начало XX в.": "с XV до начала XX в.",
+    "традиционная письменность — тодо-бичиг": "традиционная письменность: тодо-бичиг",
+    "к концу XX — началу XXI века": "к рубежу XX и XXI веков",
+    "даурский — консервативный": "даурский представляет собой консервативный",
+}
+LONG_DASH = re.compile("[–—]")
+
+
+def title_without_dashes(title: str) -> str:
+    title = title.replace("в современном состоянии — ", "в современном состоянии ")
+    return LONG_DASH.sub("-", re.sub(r"\s+[–—]\s+", ", ", title))
+
+
+def note_without_dashes(note: str) -> str:
+    for phrase, replacement in NOTE_DASHES.items():
+        note = note.replace(phrase, replacement)
+    return re.sub(r"(?<=\S)[–—](?=\S)", "-", note)
+
+
 # English names from the articles' interlanguage links, written by fetch_wiki_titles.py
 WIKI_TITLES_EN_PATH = os.path.join(REPO_ROOT, "scripts", "wiki_titles_en.json")
 with open(WIKI_TITLES_EN_PATH, encoding="utf-8") as titles_file:
-    WIKI_TITLES_EN = json.load(titles_file)
+    WIKI_TITLES_EN = {ru: title_without_dashes(en) for ru, en in json.load(titles_file).items() if en}
 
 # Glottolog (https://glottolog.org, CC BY 4.0): codes and endangerment status of the map's nodes, and the languages
 # that the map lacks. The matches, places and Russian titles were chosen by hand; update_glottolog.py refreshes the rest.
@@ -604,10 +634,10 @@ def main():
             family_id = tid
 
         raw_title = (el.findtext(f"{NS}title") or "").strip()
-        title = clean_display_title(raw_title)
+        title = title_without_dashes(clean_display_title(raw_title))
         href = el.attrib.get(XLINK_HREF, "")
         wiki_lang, wiki_title, wiki_url = parse_wiki(href)
-        note = (el.findtext(f"{NS}notes/{NS}plain") or "").strip()
+        note = note_without_dashes((el.findtext(f"{NS}notes/{NS}plain") or "").strip())
         markers = [m.attrib.get("marker-id", "") for m in el.findall(f"{NS}marker-refs/{NS}marker-ref")]
         style_tag = STYLE_LABELS.get(el.attrib.get("style-id", ""), None)
 
@@ -746,6 +776,10 @@ def main():
         "maxDepth": max(n["depth"] for n in all_vals),
         "speakersTotal": nodes[root_id]["speakersTotal"],
     }
+
+    for n in all_vals:
+        if LONG_DASH.search(f"{n['title']} {n['note']} {n.get('titleEn')}"):
+            print(f"WARNING: a long dash is left in the texts of {n['id']} ({n['title']}); see NOTE_DASHES")
 
     families = []
     for fid, meta in FAMILY_META.items():

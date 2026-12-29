@@ -458,12 +458,12 @@ function buildStructuredFallbackDescription(node) {
     const stEn = node.status === 'extinct' ? 'extinct (archival) node †'
       : node.status === 'endangered' ? 'critically endangered / revived node (†)'
       : 'living node';
-    return `${nodeName(node)} — ${stEn}${fam ? ` within the ${fam.nameEn} family` : ''}${parent ? `, under “${nodeName(parent)}”` : ''}.` +
+    return `${nodeName(node)}: ${stEn}${fam ? ` within the ${fam.nameEn} family` : ''}${parent ? `, under “${nodeName(parent)}”` : ''}.` +
       (node.descendants > 0 ? ` Contains ${node.descendants} nested branches and languages (${node.extinctDescendants} archival †).` : ' Terminal language or dialect on the genealogical tree.') +
       ` Lineage depth: ${lineage.length - 1}.`;
   }
 
-  return `${node.title} — ${statusStr}` +
+  return `${node.title}: ${statusStr}` +
     `${fam ? ` в составе семьи «${fam.nameRu}»` : ''}` +
     `${parent ? ` (родительская ветвь: «${parent.title}»)` : ''}. ` +
     (node.descendants > 0
@@ -1583,7 +1583,7 @@ async function init() {
     }
 
     if (isAtlasDirect) {
-      // Entered directly into #atlas or with ?lang= — focus immediately
+      // Entered directly into #atlas or with ?lang=: focus immediately
       whenLayoutSettles().then(() => {
         if (!state.hasPlayedAutoFocus) runCinematicLanguageFocus(targetId, { scrollToAtlas: !state.autoEntryCancelled });
       });

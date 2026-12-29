@@ -6,6 +6,11 @@
 const summaryCache = new Map();
 const langlinkCache = new Map();
 
+/** The site shows no long dashes, and Wikipedia's texts are full of them. */
+function withoutLongDashes(text) {
+  return text.replace(/[‒–—―]+/g, '-');
+}
+
 function encodeWikiTitle(title) {
   return encodeURIComponent(title.replace(/ /g, '_'));
 }
@@ -53,9 +58,9 @@ async function fetchRestSummary(lang, title, signal) {
   if (data.type === 'disambiguation') return null;
   const result = {
     lang,
-    title: data.title || title,
-    extract: data.extract || '',
-    description: data.description || '',
+    title: withoutLongDashes(data.title || title),
+    extract: withoutLongDashes(data.extract || ''),
+    description: withoutLongDashes(data.description || ''),
     thumbnail: data.thumbnail?.source || null,
     url: data.content_urls?.desktop?.page || `https://${lang}.wikipedia.org/wiki/${encodeWikiTitle(title)}`,
   };
