@@ -54,7 +54,7 @@ The page text is complete in Russian and English. Thirty more languages have onl
 translated; Somali and Greenlandic show the English text.
 
 The language of the site and the language to find on the map are two separate choices. The button in the
-header changes the interface and the Wikipedia texts; "Languages" above the map opens the list of the 844
+header changes the interface and the Wikipedia texts; "Languages" above the map opens the list of the 842
 living languages, the archival ones and all nodes, with a search that takes names in Russian, English and
 the other languages of the site.
 

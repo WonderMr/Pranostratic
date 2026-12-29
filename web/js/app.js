@@ -1596,7 +1596,9 @@ function bindUI() {
   els.langSearchInput.addEventListener('input', renderLangDialog);
   els.langSearchInput.addEventListener('keydown', (e) => {
     // Enter takes the first match
-    if (e.key === 'Enter' && els.langSearchInput.value.trim()) els.langPanel.querySelector('button')?.click();
+    if (e.key !== 'Enter' || !els.langSearchInput.value.trim()) return;
+    e.preventDefault(); // focus goes back to the opening button, which would take the same key press and reopen the window
+    els.langPanel.querySelector('button')?.click();
   });
   els.closeLangModalBtn.addEventListener('click', closeLangModal);
   els.langModal.addEventListener('click', (e) => {
