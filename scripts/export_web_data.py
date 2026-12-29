@@ -802,9 +802,13 @@ def main():
         n["speakersTotal"] = 0
         if n["status"] == "extinct":
             n["speakersKind"] = "extinct"
+            # It has no speakers itself, but its living descendants count in the groups above it
+            living = 0
             for cid in n["children"]:
-                aggregate_speakers(cid, True)
-            return 0
+                c_val = aggregate_speakers(cid, True)
+                if cid not in COUNTED_IN_SIBLING:
+                    living += c_val
+            return living
 
         direct = DIRECT_SPEAKERS.get(tid) or None
         total = 0
