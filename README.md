@@ -41,4 +41,8 @@ python3 -m http.server 8787 --directory web
 
 `scripts/fetch_wiki_titles.py` asks Wikipedia for the English names of articles that are new on the
 map; run it after the export, then export once more. Speaker numbers are rough estimates kept in
-`DIRECT_SPEAKERS`; a language without a figure is shown as having no data.
+`DIRECT_SPEAKERS`, where a comment names the source and year of the figures that have one; a language
+without a figure is shown as having no data.
+
+The page text is complete in Russian and English. Thirty more languages have only their main labels
+translated; Somali and Greenlandic show the English text.

@@ -12,7 +12,8 @@ Node labels are in Russian; extinct languages are marked with `†` and uncertai
   - `meta.xml`, `styles.xml`: metadata and styles.
   - `Revisions/`: XMind's own revision history snapshots.
 - `scripts/export_web_data.py`: turns the map into `web/data/tree.json`. Holds the speaker estimates
-  (`DIRECT_SPEAKERS`) and the corrections of Wikipedia links (`SECTION_ARTICLES`, `ARTICLE_FIXES`).
+  (`DIRECT_SPEAKERS`; `COUNTED_IN_SIBLING` lists figures that a parent's sum leaves out) and the
+  corrections of Wikipedia links (`SECTION_ARTICLES`, `ARTICLE_FIXES`).
 - `scripts/fetch_wiki_titles.py`: updates `scripts/wiki_titles_en.json`, the English node names.
 - `web/`: static site (ES modules, no dependencies). `js/fan-renderer.js` draws the map, `js/app.js`
   holds the page logic, `js/i18n.js` the interface strings, `js/wiki-enricher.js` the Wikipedia cards.
@@ -39,6 +40,11 @@ Top of the tree: Western Nostratic (Afroasiatic, Indo-European, Kartvelian) and 
 ## Conventions
 
 - Content language: Russian (keep new labels in Russian). Separate alternative names with `/`.
+- A new speaker figure gets a comment with its source and year. If a neighbouring node already counts
+  the same people, add the node to `COUNTED_IN_SIBLING`.
+- Interface strings in `web/js/i18n.js`: Russian and English are complete, 30 languages have only the
+  main labels, `so` and `kl` have none on purpose. Native speakers have not read the labels for sv, cy,
+  ga, am, ha, kk, mn, te, kn and et.
 - Default branch: `master`. Commit messages are short, in English or Russian ("today's work",
   "Сегодняшняя работа").
 

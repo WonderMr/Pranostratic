@@ -682,6 +682,97 @@ const LOCALE_OVERRIDES = {
     navFamilies: '7 ընտանիք', navFan: 'Լեզուների հովհար', navArchival: 'Արխիվային լեզուներ',
     heroTitle: 'Լեզուների ծագման հովհար',
   },
+  sv: {
+    brandSub: 'Genealogisk språkatlas',
+    navFamilies: '7 familjer', navFan: 'Språksolfjäder', navArchival: 'Arkiverade språk',
+    heroTitle: 'Solfjädern över språkens ursprung',
+    ctaExploreFan: 'Öppna språksolfjädern', ctaArchival: 'Arkiverade språk',
+    viewFan: 'Solfjäder', viewTree: 'Träd', viewColumns: 'Kolumner',
+    archivalTitle: 'Kartans arkiverade språk', langModalTitle: 'Kartans språk',
+    linksTitle: 'Länkar och källor', childrenTitle: 'Undergrenar och språk',
+  },
+  cy: {
+    brandSub: 'Atlas achyddol yr ieithoedd',
+    navFamilies: '7 teulu', navFan: 'Gwyntyll ieithoedd', navArchival: 'Ieithoedd archifol',
+    heroTitle: 'Gwyntyll tarddiad yr ieithoedd',
+    ctaExploreFan: 'Agor y wyntyll ieithoedd', ctaArchival: 'Ieithoedd archifol',
+    viewFan: 'Gwyntyll', viewTree: 'Coeden', viewColumns: 'Colofnau',
+    archivalTitle: 'Ieithoedd archifol y map', langModalTitle: 'Ieithoedd y map',
+    linksTitle: 'Dolenni a ffynonellau', childrenTitle: 'Is-ganghennau ac ieithoedd',
+  },
+  ga: {
+    brandSub: 'Atlas ginealaigh na dteangacha',
+    navFamilies: '7 bhfine', navFan: 'Fean na dteangacha', navArchival: 'Teangacha cartlainne',
+    heroTitle: 'Fean bhunús na dteangacha',
+    ctaExploreFan: 'Oscail fean na dteangacha', ctaArchival: 'Teangacha cartlainne',
+    viewFan: 'Fean', viewTree: 'Crann', viewColumns: 'Colúin',
+    archivalTitle: 'Teangacha cartlainne na léarscáile', langModalTitle: 'Teangacha na léarscáile',
+    linksTitle: 'Naisc agus foinsí', childrenTitle: 'Fochraobhacha agus teangacha',
+  },
+  am: {
+    brandSub: 'የቋንቋዎች የዘር ሐረግ አትላስ',
+    navFamilies: '7 ቤተሰቦች', navFan: 'የቋንቋዎች ማራገቢያ', navArchival: 'የቤተ መዛግብት ቋንቋዎች',
+    heroTitle: 'የቋንቋዎች አመጣጥ ማራገቢያ',
+    ctaExploreFan: 'የቋንቋዎችን ማራገቢያ ክፈት', ctaArchival: 'የቤተ መዛግብት ቋንቋዎች',
+    viewFan: 'ማራገቢያ', viewTree: 'ዛፍ', viewColumns: 'ዓምዶች',
+    archivalTitle: 'የካርታው የቤተ መዛግብት ቋንቋዎች', langModalTitle: 'የካርታው ቋንቋዎች',
+    linksTitle: 'አገናኞች እና ምንጮች', childrenTitle: 'ንዑስ ቅርንጫፎች እና ቋንቋዎች',
+  },
+  ha: {
+    brandSub: 'Atlas na nasabar harsuna',
+    navFamilies: 'Dangogi 7', navFan: 'Maficin harsuna', navArchival: 'Harsunan taskar tarihi',
+    heroTitle: 'Maficin asalin harsuna',
+    ctaExploreFan: 'Buɗe maficin harsuna', ctaArchival: 'Harsunan taskar tarihi',
+    viewFan: 'Mafici', viewTree: 'Bishiya', viewColumns: 'Ginshiƙai',
+    archivalTitle: 'Harsunan taskar tarihi na kan taswira', langModalTitle: 'Harsunan da ke kan taswira',
+    linksTitle: 'Majiyoyi da hanyoyin haɗi', childrenTitle: 'Ƙananan rassa da harsuna',
+  },
+  kk: {
+    brandSub: 'Тілдер шежіресінің атласы',
+    navFamilies: '7 тіл ұясы', navFan: 'Тілдер желпуіші', navArchival: 'Архивтік тілдер',
+    heroTitle: 'Тілдердің шығу тегінің желпуіші',
+    ctaExploreFan: 'Тілдер желпуішін ашу', ctaArchival: 'Архивтік тілдер',
+    viewFan: 'Желпуіш', viewTree: 'Ағаш', viewColumns: 'Бағандар',
+    archivalTitle: 'Картадағы архивтік тілдер', langModalTitle: 'Картадағы тілдер',
+    linksTitle: 'Сілтемелер мен дереккөздер', childrenTitle: 'Тармақтар мен тілдер',
+  },
+  mn: {
+    brandSub: 'Хэлнүүдийн угийн бичгийн атлас',
+    navFamilies: 'Хэлний 7 язгуур', navFan: 'Хэлний дэвүүр', navArchival: 'Архивын хэлнүүд',
+    heroTitle: 'Хэлнүүдийн гарал үүслийн дэвүүр',
+    ctaExploreFan: 'Хэлний дэвүүрийг нээх', ctaArchival: 'Архивын хэлнүүд',
+    viewFan: 'Дэвүүр', viewTree: 'Мод', viewColumns: 'Багана',
+    archivalTitle: 'Зураглал дахь архивын хэлнүүд', langModalTitle: 'Зураглал дахь хэлнүүд',
+    linksTitle: 'Холбоос ба эх сурвалж', childrenTitle: 'Дэд салбар ба хэлнүүд',
+  },
+  te: {
+    brandSub: 'భాషల వంశవృక్ష అట్లాస్',
+    navFamilies: '7 కుటుంబాలు', navFan: 'భాషల విసనకర్ర', navArchival: 'ఆర్కైవ్ భాషలు',
+    heroTitle: 'భాషల మూలాల విసనకర్ర',
+    ctaExploreFan: 'భాషల విసనకర్రను తెరవండి', ctaArchival: 'ఆర్కైవ్ భాషలు',
+    viewFan: 'విసనకర్ర', viewTree: 'వృక్షం', viewColumns: 'నిలువు వరుసలు',
+    archivalTitle: 'పటంలోని ఆర్కైవ్ భాషలు', langModalTitle: 'పటంలోని భాషలు',
+    linksTitle: 'లింకులు, మూలాలు', childrenTitle: 'ఉపశాఖలు, భాషలు',
+  },
+  kn: {
+    brandSub: 'ಭಾಷೆಗಳ ವಂಶವೃಕ್ಷ ಅಟ್ಲಾಸ್',
+    navFamilies: '7 ಕುಟುಂಬಗಳು', navFan: 'ಭಾಷೆಗಳ ಬೀಸಣಿಗೆ', navArchival: 'ಆರ್ಕೈವ್ ಭಾಷೆಗಳು',
+    heroTitle: 'ಭಾಷೆಗಳ ಉಗಮದ ಬೀಸಣಿಗೆ',
+    ctaExploreFan: 'ಭಾಷೆಗಳ ಬೀಸಣಿಗೆಯನ್ನು ತೆರೆಯಿರಿ', ctaArchival: 'ಆರ್ಕೈವ್ ಭಾಷೆಗಳು',
+    viewFan: 'ಬೀಸಣಿಗೆ', viewTree: 'ವೃಕ್ಷ', viewColumns: 'ಕಾಲಮ್‌ಗಳು',
+    archivalTitle: 'ನಕ್ಷೆಯ ಆರ್ಕೈವ್ ಭಾಷೆಗಳು', langModalTitle: 'ನಕ್ಷೆಯ ಭಾಷೆಗಳು',
+    linksTitle: 'ಲಿಂಕ್‌ಗಳು ಮತ್ತು ಮೂಲಗಳು', childrenTitle: 'ಉಪಶಾಖೆಗಳು ಮತ್ತು ಭಾಷೆಗಳು',
+  },
+  et: {
+    brandSub: 'Keelte genealoogiline atlas',
+    navFamilies: '7 keelkonda', navFan: 'Keelte lehvik', navArchival: 'Arhiivikeeled',
+    heroTitle: 'Keelte päritolu lehvik',
+    ctaExploreFan: 'Ava keelte lehvik', ctaArchival: 'Arhiivikeeled',
+    viewFan: 'Lehvik', viewTree: 'Puu', viewColumns: 'Veerud',
+    archivalTitle: 'Kaardi arhiivikeeled', langModalTitle: 'Kaardi keeled',
+    linksTitle: 'Lingid ja allikad', childrenTitle: 'Alamharud ja keeled',
+  },
+  // Somali (so) and Greenlandic (kl) are left out on purpose: their strings need a speaker's review first
 };
 
 export function getLangMeta(code) {
@@ -701,7 +792,7 @@ export function t(langCode, key) {
 
 export function applyTranslations(langCode) {
   const meta = getLangMeta(langCode);
-  // Twelve interface languages have no strings of their own yet: their page text is English
+  // A language without strings of its own (now Somali and Greenlandic) shows English page text
   document.documentElement.lang = hasOwnStrings(langCode) ? meta.code : 'en';
   document.documentElement.dir = meta.dir;
 
