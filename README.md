@@ -39,6 +39,12 @@ python3 scripts/export_web_data.py
 python3 -m http.server 8787 --directory web
 ```
 
+The atlas shows 228 nodes more than the map: 224 languages that the map lacks and four groups for
+creole languages. They come from `scripts/glottolog.json`, together with the Glottolog codes and
+endangerment statuses of the map's own nodes. `python3 scripts/update_glottolog.py 5.4` refreshes the
+names and statuses from a Glottolog edition. The same file lists 313 languages of these families that
+are not in the atlas, almost all because no Russian name was found for them.
+
 `scripts/fetch_wiki_titles.py` asks Wikipedia for the English names of articles that are new on the
 map; run it after the export, then export once more. Speaker numbers are rough estimates kept in
 `DIRECT_SPEAKERS`, where a comment names the source and year of the figures that have one; a language
@@ -46,3 +52,11 @@ without a figure is shown as having no data.
 
 The page text is complete in Russian and English. Thirty more languages have only their main labels
 translated; Somali and Greenlandic show the English text.
+
+## Data sources
+
+Glottolog 5.4 (Hammarström, Forkel, Haspelmath, Bank; Max Planck Institute for Evolutionary
+Anthropology, 2026), <https://glottolog.org>, licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its data in `scripts/glottolog.json` was
+matched to the map by hand and given Russian titles. Glottolog does not recognise the Nostratic or
+Altaic groupings, and places some languages differently from the map.

@@ -14,6 +14,9 @@ Node labels are in Russian; extinct languages are marked with `†` and uncertai
 - `scripts/export_web_data.py`: turns the map into `web/data/tree.json`. Holds the speaker estimates
   (`DIRECT_SPEAKERS`; `COUNTED_IN_SIBLING` lists figures that a parent's sum leaves out) and the
   corrections of Wikipedia links (`SECTION_ARTICLES`, `ARTICLE_FIXES`).
+- `scripts/glottolog.json`: Glottolog 5.4 codes and statuses of the map's nodes (`nodes`), languages that
+  the exporter adds to the tree (`added`) and those left out (`notOnMap`). Codes, parents and Russian
+  titles are edited by hand; `scripts/update_glottolog.py <edition>` refreshes names and statuses.
 - `scripts/fetch_wiki_titles.py`: updates `scripts/wiki_titles_en.json`, the English node names.
 - `web/`: static site (ES modules, no dependencies). `js/fan-renderer.js` draws the map, `js/app.js`
   holds the page logic, `js/i18n.js` the interface strings, `js/wiki-enricher.js` the Wikipedia cards.
@@ -27,6 +30,8 @@ Top of the tree: Western Nostratic (Afroasiatic, Indo-European, Kartvelian) and 
 
 - Open the map in XMind. The site has no build step and no automated tests.
 - After changing the map, run `python3 scripts/export_web_data.py`; do not edit `tree.json` by hand.
+- The page states the number of nodes in its texts (`web/index.html`, `web/js/i18n.js`, `og-image.png`).
+  The exporter prints a warning when the first two are out of date.
 - Preview the site with `python3 -m http.server 8787 --directory web`. That server ignores
   `web/_headers`: after adding an outside host, also update the Content-Security-Policy there.
 - To read or diff the tree without XMind, list or extract `content.xml` from the archive

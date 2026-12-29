@@ -13,6 +13,8 @@ const state = {
   hasPlayedAutoFocus: false,
   autoEntryCancelled: false,
   view: 'fan', // fan | tree | columns
+  toolsHidden: false,
+  fullscreen: null, // while on: { scrollY, toolsHidden } to return to
   selectedId: null,
   archivalFamily: 'all',
   archivalQuery: '',
@@ -41,6 +43,9 @@ const els = {
   columnsViewport: document.getElementById('columnsViewport'),
   columnsTrack: document.getElementById('columnsTrack'),
   canvasControls: document.getElementById('canvasControls'),
+  atlasSection: document.getElementById('atlas'),
+  toggleToolsBtn: document.getElementById('toggleToolsBtn'),
+  fullscreenBtn: document.getElementById('fullscreenBtn'),
   canvasBreadcrumb: document.getElementById('canvasBreadcrumb'),
   nodeTooltip: document.getElementById('nodeTooltip'),
 
@@ -555,6 +560,14 @@ function selectNode(id, { skipFocus = false, keepHash = false } = {}) {
   } else if (node.style === 'semitic-hetzron') {
     badges.push(`<span class="badge" style="color:#D0A8FF;border-color:#D0A8FF55">${esc(t(state.lang, 'semiticHetzron'))}</span>`);
   }
+  // Glottolog tells degrees of endangerment apart; show its word where it says more than the badge above
+  const glottologStatus = node.glottologStatus;
+  if (glottologStatus && glottologStatus !== 'not_endangered' && glottologStatus !== node.status) {
+    badges.push(`<span class="badge badge-endangered">Glottolog: ${esc(t(state.lang, `glottolog_${glottologStatus}`))}</span>`);
+  }
+  if (node.added && node.glottocode) {
+    badges.push(`<span class="badge badge-added">${esc(t(state.lang, 'addedFromGlottolog'))}</span>`);
+  }
   els.inspectorBadges.innerHTML = badges.join('');
 
   // Title & alternative names
@@ -623,10 +636,16 @@ function selectNode(id, { skipFocus = false, keepHash = false } = {}) {
     `<a class="ext-link-btn" href="${url}${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer">` +
     `<span>${esc(t(state.lang, labelKey))}</span><span>↗</span></a>`
   );
+  if (node.glottocode) {
+    linksHtml.push(
+      `<a class="ext-link-btn" href="https://glottolog.org/resource/languoid/id/${node.glottocode}" target="_blank" rel="noopener noreferrer">` +
+      `<span>Glottolog: ${node.glottocode}</span><span>↗</span></a>`
+    );
+  }
   // Glottolog and English Wikipedia find nothing by a Russian name
   const englishName = node.titleEn || node.wikiEn;
   if (englishName) {
-    searchLink('https://glottolog.org/glottolog?search=', englishName.replace(/ (languages?|dialects?|(sub-)?branch|(sub)?group)$/, ''), 'glottologLink');
+    if (!node.glottocode && !node.added) searchLink('https://glottolog.org/glottolog?search=', englishName.replace(/ (languages?|dialects?|(sub-)?branch|(sub)?group)$/, ''), 'glottologLink');
     searchLink('https://en.wikipedia.org/w/index.php?search=', englishName, 'enWikiLink');
   } else {
     searchLink('https://ru.wikipedia.org/w/index.php?search=', node.title.replace(/[†?()]/g, '').split('/')[0].trim(), 'ruWikiLink');
@@ -711,7 +730,7 @@ function jumpToNodeOnAtlas(id, expandChildren = false) {
 }
 
 /* ==========================================================================
-   INSTANT FUZZY SEARCH ACROSS ALL 1,549 NODES
+   INSTANT FUZZY SEARCH ACROSS ALL NODES
    ========================================================================== */
 function foldText(str) {
   return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -847,8 +866,10 @@ function bindSearch() {
       e.preventDefault();
       openSearch();
     } else if (e.key === 'Escape') {
+      const nothingOpen = dd.hidden && els.langModal.hidden;
       dd.hidden = true;
       closeLangModal();
+      if (nothingOpen) setFullscreen(false);
     }
   });
 
@@ -858,7 +879,7 @@ function bindSearch() {
 }
 
 /* ==========================================================================
-   CHAPTER 4: DEDICATED ARCHIVAL LANGUAGES HALL (284 EXTINCT & ENDANGERED)
+   CHAPTER 4: DEDICATED ARCHIVAL LANGUAGES HALL
    ========================================================================== */
 function getFilteredArchivalNodes() {
   const q = foldText(state.archivalQuery.trim());
@@ -1178,6 +1199,51 @@ function markStatusFilter(filter) {
     b.classList.toggle('active', b.dataset.filter === filter);
     b.setAttribute('aria-pressed', String(b.dataset.filter === filter));
   });
+  // A mark on the button, so that a filter still at work is not forgotten behind the closed panel
+  els.toggleToolsBtn.classList.toggle('has-filter', filter !== 'all');
+}
+
+/** A tooltip that changes with the state of its button and follows the language. */
+function setTitle(btn, key) {
+  btn.dataset.i18nTitle = key;
+  btn.title = t(state.lang, key);
+  if (btn.dataset.i18nAria) {
+    btn.dataset.i18nAria = key;
+    btn.setAttribute('aria-label', btn.title);
+  }
+}
+
+function setToolsHidden(hidden) {
+  state.toolsHidden = hidden;
+  els.atlasSection.classList.toggle('tools-hidden', hidden);
+  els.toggleToolsBtn.setAttribute('aria-expanded', String(!hidden));
+  setTitle(els.toggleToolsBtn, hidden ? 'titleToolsShow' : 'titleToolsHide');
+}
+
+/**
+ * The atlas over the whole window. The browser's own full screen is asked for on top of that:
+ * iPhones do not offer it to pages, and there the atlas still covers everything the page has.
+ */
+function setFullscreen(on) {
+  if (on === Boolean(state.fullscreen)) return;
+  if (on) {
+    state.fullscreen = { scrollY: window.scrollY, toolsHidden: state.toolsHidden };
+  }
+  document.body.classList.toggle('atlas-full', on);
+  els.fullscreenBtn.setAttribute('aria-pressed', String(on));
+  setTitle(els.fullscreenBtn, on ? 'titleFullscreenExit' : 'titleFullscreen');
+  if (on) {
+    setToolsHidden(true);
+    document.documentElement.requestFullscreen?.()
+      .then(() => (state.fullscreen || !document.fullscreenElement ? null : document.exitFullscreen()))
+      .catch(() => { /* refused: the window-sized atlas stays */ });
+  } else {
+    const { scrollY, toolsHidden } = state.fullscreen;
+    state.fullscreen = null;
+    setToolsHidden(toolsHidden);
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    window.scrollTo({ top: scrollY, behavior: 'instant' });
+  }
 }
 
 function setViewMode(mode) {
@@ -1238,7 +1304,19 @@ function bindUI() {
     btn.addEventListener('click', () => setViewMode(btn.dataset.view));
   });
 
-  // Depth slider (1 .. maxDepth = 14, all 1,549 nodes!)
+  // Filters on/off and full screen
+  setToolsHidden(store.get('pranostratic_tools') === 'hidden');
+  els.toggleToolsBtn.addEventListener('click', () => {
+    setToolsHidden(!state.toolsHidden);
+    // Full screen opens without the filters by itself: that is not the visitor's choice for the page
+    if (!state.fullscreen) store.set('pranostratic_tools', state.toolsHidden ? 'hidden' : 'shown');
+  });
+  els.fullscreenBtn.addEventListener('click', () => setFullscreen(!state.fullscreen));
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) setFullscreen(false);
+  });
+
+  // Depth slider (1 .. maxDepth of the data, all nodes)
   els.depthSlider.addEventListener('input', () => {
     state.renderer?.cancelCinematic();
     const d = Number(els.depthSlider.value);
@@ -1251,7 +1329,7 @@ function bindUI() {
     state.renderer.fitToView({ animate: true });
   });
 
-  // Zoom / Fit / Expand Subtree / Expand All 1,549 / Focus My Language
+  // Zoom / Fit / Expand Subtree / Expand All / Focus My Language
   els.zoomInBtn.addEventListener('click', () => state.renderer.zoomStep(1.32));
   els.zoomOutBtn.addEventListener('click', () => state.renderer.zoomStep(1 / 1.32));
   els.zoomFitBtn.addEventListener('click', () => {

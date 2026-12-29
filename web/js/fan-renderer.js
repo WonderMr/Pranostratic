@@ -62,6 +62,7 @@ export class FanRenderer {
     this.dragStart = { x: 0, y: 0, tx: 0, ty: 0 };
     this.dragMoved = false;
     this._camRaf = null;
+    this._flightShift = { x: 0, y: 0 };
     this._cinematicTimer = null;
     this._cinematicRunId = 0;
     this._hasFocusedCamera = false;
@@ -206,16 +207,30 @@ export class FanRenderer {
       const ro = new ResizeObserver((entries) => {
         const cr = entries[0]?.contentRect;
         if (!cr || cr.width < 100 || cr.height < 100) return;
-        if (Math.abs(cr.width - lastW) > 20 || Math.abs(cr.height - lastH) > 20) {
+        const dw = cr.width - lastW;
+        const dh = cr.height - lastH;
+        if (Math.abs(dw) > 20 || Math.abs(dh) > 20) {
+          const first = lastW === 0;
           lastW = cr.width;
           lastH = cr.height;
           if (!this._hasFocusedCamera && !this._camRaf) {
             this.fitToView();
+          } else if (!first) {
+            this._keepCentre(dw / 2, dh / 2);
           }
         }
       });
       ro.observe(this.viewport);
     }
+  }
+
+  /** What was in the middle of the map stays there when the map changes its size, in mid-flight too. */
+  _keepCentre(dx, dy) {
+    this.tx += dx;
+    this.ty += dy;
+    this._flightShift.x += dx;
+    this._flightShift.y += dy;
+    this._applyTransform();
   }
 
   cancelCameraAnimation() {
@@ -255,6 +270,7 @@ export class FanRenderer {
     const startTy = this.ty;
     const startScale = this.scale;
     const t0 = performance.now();
+    const shift = this._flightShift = { x: 0, y: 0 };
 
     return new Promise((resolve) => {
       this._camResolve = resolve;
@@ -262,8 +278,8 @@ export class FanRenderer {
         const raw = Math.min(1, (now - t0) / durationMs);
         // Smooth cubic ease-in-out
         const p = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
-        this.tx = startTx + (targetTx - startTx) * p;
-        this.ty = startTy + (targetTy - startTy) * p;
+        this.tx = startTx + (targetTx - startTx) * p + shift.x;
+        this.ty = startTy + (targetTy - startTy) * p + shift.y;
         this.scale = startScale + (targetScale - startScale) * p;
         this._applyTransform();
         if (raw < 1) {
@@ -550,7 +566,7 @@ export class FanRenderer {
     };
     findDepth(vRoot);
 
-    // Adaptive ring spacing: clean default (depth 3) + seamless scaling all the way to all 1,549 nodes (depth 14)
+    // Adaptive ring spacing: clean default (depth 3) + seamless scaling all the way to all nodes (depth 14)
     const minCircPerLeaf = leafCount <= 60 ? 22 : leafCount <= 220 ? 18.5 : 15.5;
     const innerR = 225;
     const desiredOuterR = Math.max(580, (leafCount * minCircPerLeaf) / (2 * Math.PI));

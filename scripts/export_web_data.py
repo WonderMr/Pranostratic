@@ -445,6 +445,20 @@ WIKI_TITLES_EN_PATH = os.path.join(REPO_ROOT, "scripts", "wiki_titles_en.json")
 with open(WIKI_TITLES_EN_PATH, encoding="utf-8") as titles_file:
     WIKI_TITLES_EN = json.load(titles_file)
 
+# Glottolog (https://glottolog.org, CC BY 4.0): codes and endangerment status of the map's nodes, and the languages
+# that the map lacks. The matches, places and Russian titles were chosen by hand; update_glottolog.py refreshes the rest.
+GLOTTOLOG_PATH = os.path.join(REPO_ROOT, "scripts", "glottolog.json")
+with open(GLOTTOLOG_PATH, encoding="utf-8") as glottolog_file:
+    GLOTTOLOG = json.load(glottolog_file)
+
+# Glottolog calls these extinct, but they are revived or used in church, so they keep the status they have on the map
+REVIVED_OR_LITURGICAL = {
+    "e6eekdv7j2afftsed1ljs92sgp",  # Мэнский язык
+    "bbscnkm4j65gu6781somkj1loa",  # Корнский язык
+    "58hq8drkcchp9u0ch9sjbqh4au",  # Ливский язык (†)
+    "5h3d54t945brc3nk9fauibfrs4",  # Церковнославянский язык
+}
+
 # The top of the map, where the articles are broader than the nodes
 NAMES_EN = {
     "Праностратический/ Ностратический/ Борейский?": "Pra-Nostratic / Nostratic / Borean?",
@@ -529,11 +543,54 @@ def extract_alt_names(title: str):
     parts = [p.strip() for p in cleaned.split("/") if p.strip()]
     return parts if len(parts) > 1 else []
 
+def added_node_id(record: dict) -> str:
+    """Links to nodes (#node=...) accept only ids of 26 characters, like those of XMind."""
+    return record.get("id") or "glottolog" + record["code"].rjust(17, "0")
+
+
+def apply_glottolog(root_topic) -> dict:
+    """Mark extinct languages and insert the missing ones into the topic tree. Returns {node id: Glottolog record}."""
+    topics = {topic.attrib["id"]: topic for topic in root_topic.iter(f"{NS}topic")}
+    records = dict(GLOTTOLOG["nodes"])
+    known = topics.keys() | {added_node_id(r) for r in GLOTTOLOG["added"]}
+    unknown = {*records, *(r["parent"] for r in GLOTTOLOG["added"])} - known
+    if unknown:
+        raise SystemExit(f"scripts/glottolog.json names nodes that the map does not have: {sorted(unknown)}")
+
+    for tid, record in records.items():
+        title = topics[tid].find(f"{NS}title")
+        is_group = topics[tid].find(f"{NS}children") is not None
+        if record.get("status") == "extinct" and not is_group and tid not in REVIVED_OR_LITURGICAL:
+            title.text = title.text.replace("(†)", "†")
+            if "†" not in title.text:
+                title.text = f"{title.text.strip()} †"
+
+    for record in GLOTTOLOG["added"]:
+        parent = topics[record["parent"]]
+        children = parent.find(f"{NS}children")
+        if children is None:
+            children = ET.SubElement(parent, f"{NS}children")
+        attached = children.find(f"{NS}topics")
+        if attached is None:
+            attached = ET.SubElement(children, f"{NS}topics")
+        topic = ET.SubElement(attached, f"{NS}topic", id=added_node_id(record))
+        extinct = record.get("status") == "extinct"
+        ET.SubElement(topic, f"{NS}title").text = record["title"] + (" †" if extinct else "")
+        if "wiki" in record:
+            topic.set(XLINK_HREF, "https://ru.wikipedia.org/wiki/" + quote(record["wiki"].replace(" ", "_"), safe="(),"))
+        if "note" in record:
+            ET.SubElement(ET.SubElement(topic, f"{NS}notes"), f"{NS}plain").text = record["note"]
+        topics[topic.attrib["id"]] = topic
+        records[topic.attrib["id"]] = {**record, "added": True}
+    return records
+
+
 def main():
     with zipfile.ZipFile(XMIND_PATH, "r") as z:
         root = ET.fromstring(z.read("content.xml"))
     sheet = root.find(f"{NS}sheet")
     root_topic = sheet.find(f"{NS}topic")
+    glottolog = apply_glottolog(root_topic)
 
     nodes = {}
 
@@ -608,6 +665,17 @@ def main():
 
     root_id, _, _, _ = walk(root_topic)
 
+    for tid, record in glottolog.items():
+        node = nodes[tid]
+        if "code" in record:
+            node["glottocode"] = record["code"]
+        if "status" in record:
+            node["glottologStatus"] = record["status"]
+        if record.get("added"):
+            node["added"] = True
+        if "titleEn" not in node:
+            node["titleEn"] = record.get("titleEn") or re.sub(r"\s*\([^)]*\)$", "", record["name"])
+
     # Bottom-up L1 speaker aggregation (avoids double-counting Semitic parallels, sub-dialects & COUNTED_IN_SIBLING).
     # Only figures from DIRECT_SPEAKERS count. speakersKind says what speakersTotal is:
     #   direct      a figure given for this node
@@ -672,6 +740,8 @@ def main():
         "uncertain": sum(1 for n in all_vals if n["uncertain"]),
         "withNotes": sum(1 for n in all_vals if n["note"]),
         "withWiki": sum(1 for n in all_vals if n["wikiUrl"]),
+        "added": sum(1 for n in all_vals if n.get("added")),
+        "withGlottocode": sum(1 for n in all_vals if "glottocode" in n),
         "relationships": len(relationships),
         "maxDepth": max(n["depth"] for n in all_vals),
         "speakersTotal": nodes[root_id]["speakersTotal"],
@@ -695,6 +765,7 @@ def main():
         "meta": {
             "generatedAt": datetime.now(timezone.utc).isoformat(),
             "sourceFile": "origin.of.languages.xmind",
+            "glottologEdition": GLOTTOLOG["edition"],
             "rootId": root_id,
             "westId": WEST_ID,
             "eastId": EAST_ID,
@@ -708,6 +779,14 @@ def main():
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+
+    # The page states the counts in its texts, so that search engines and readers without JavaScript see them
+    for name in ("index.html", os.path.join("js", "i18n.js")):
+        with open(os.path.join(REPO_ROOT, "web", name), encoding="utf-8") as page:
+            text = re.sub(r"(?<=\d)[\s,](?=\d{3})", "", page.read())
+        for key in ("total", "archival"):
+            if str(counts[key]) not in text:
+                print(f"WARNING: web/{name} does not mention the current number of nodes ({key}: {counts[key]})")
 
     size_kb = os.path.getsize(OUT_PATH) / 1024
     print(f"Exported {OUT_PATH} ({size_kb:.1f} KB)")

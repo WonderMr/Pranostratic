@@ -766,6 +766,54 @@ button, input { font-family: inherit; color: inherit; }
   flex-wrap: wrap;
 }
 
+.toolbar-views {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tool-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+}
+
+.tool-btn:hover { border-color: var(--border-strong); color: var(--text); }
+.tool-btn[aria-expanded="true"],
+.tool-btn[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); }
+.tool-btn .ico-exit,
+.tool-btn[aria-pressed="true"] .ico-enter { display: none; }
+.tool-btn[aria-pressed="true"] .ico-exit { display: block; }
+
+/* A filter is at work while the panel with it is closed */
+.tools-hidden .tool-btn.has-filter::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  inset-inline-end: 3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid var(--bg-elevated);
+}
+
+.tools-hidden .canvas-controls,
+.tools-hidden .toolbar-filters { display: none; }
+
 .segmented {
   display: inline-flex;
   padding: 3px;
@@ -1448,6 +1496,7 @@ body.modal-open { overflow: hidden; }
 .badge-living { color: var(--living); background: rgba(83, 201, 154, 0.12); border-color: rgba(83, 201, 154, 0.3); }
 .badge-extinct { color: var(--archival); background: var(--archival-bg); border-color: var(--archival-border); }
 .badge-endangered { color: #E8A849; background: rgba(232, 168, 73, 0.14); border-color: rgba(232, 168, 73, 0.34); }
+.badge-added { color: var(--text-muted); border-color: currentColor; }
 .badge-uncertain { color: var(--uncertain); background: rgba(185, 151, 245, 0.14); border-color: rgba(185, 151, 245, 0.32); }
 
 .inspector-close {
@@ -2411,6 +2460,39 @@ body.modal-open { overflow: hidden; }
 
 @media (max-width: 388px) {
   .brand-title { display: none; }
+}
+
+/* The atlas over the whole window: after the width rules above, because it replaces their heights */
+body.atlas-full { overflow: hidden; }
+body.atlas-full .topbar { display: none; }
+body.atlas-full .atlas-section {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  height: auto;
+  min-height: 0;
+  padding-top: 0;
+  border: none;
+}
+body.atlas-full .atlas-toolbar { position: relative; top: 0; padding-block: 8px; }
+body.atlas-full .toolbar-row { max-width: none; }
+body.atlas-full .atlas-stage { flex: 1 1 0; height: auto; min-height: 0; overflow: hidden; }
+body.atlas-full .svg-viewport,
+body.atlas-full .columns-viewport { flex: 1 1 auto; min-height: 0; }
+@media (max-width: 1024px) {
+  body.atlas-full .svg-viewport { height: 100%; }
+  body.atlas-full .columns-viewport { height: auto; }
+  body.atlas-full .atlas-stage:has(.columns-viewport:not([hidden])) .inspector:not(.collapsed) { height: 44%; flex: none; }
+}
+@media (max-width: 760px) {
+  .tool-btn-label { display: none; }
+  .toolbar-views { width: 100%; }
+  .toolbar-views .segmented { flex: 1 1 auto; min-width: 0; }
+  .toolbar-views .seg-btn { flex: 1 1 auto; justify-content: center; padding-inline: 8px; }
+  .toolbar-views .tool-btn { flex: none; }
+}
+@media (max-width: 480px) {
+  .seg-btn svg { display: none; }
 }
 
 .skip-link {
