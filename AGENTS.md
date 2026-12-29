@@ -1,16 +1,22 @@
 # Pranostratic
 
-A single XMind mind map, `origin.of.languages.xmind`, that lays out a genealogical tree of the
-world's language families under the hypothetical Nostratic (Pra-Nostratic / Borean) macrofamily.
+An XMind mind map, `origin.of.languages.xmind`, that lays out a genealogical tree of the world's
+language families under the hypothetical Nostratic (Pra-Nostratic / Borean) macrofamily.
 Node labels are in Russian; extinct languages are marked with `†` and uncertain groupings with
-`?`. Status: personal research notes, edited between 2018-02-08 and 2018-02-23, inactive since.
+`?`. `web/` is an interactive atlas of the same tree, published at https://pranostratic.org/.
 
 ## Layout
 
-- `origin.of.languages.xmind`: the mind map (about 4.3 MB; XMind 3 format, a ZIP archive).
-  - `content.xml`: the current tree (one sheet, about 1,100 topics).
+- `origin.of.languages.xmind`: the mind map (about 0.8 MB; XMind 3 format, a ZIP archive).
+  - `content.xml`: the current tree (one sheet, 1,549 topics).
   - `meta.xml`, `styles.xml`: metadata and styles.
   - `Revisions/`: XMind's own revision history snapshots.
+- `scripts/export_web_data.py`: turns the map into `web/data/tree.json`. Holds the speaker estimates
+  (`DIRECT_SPEAKERS`) and the corrections of Wikipedia links (`SECTION_ARTICLES`, `ARTICLE_FIXES`).
+- `scripts/fetch_wiki_titles.py`: updates `scripts/wiki_titles_en.json`, the English node names.
+- `web/`: static site (ES modules, no dependencies). `js/fan-renderer.js` draws the map, `js/app.js`
+  holds the page logic, `js/i18n.js` the interface strings, `js/wiki-enricher.js` the Wikipedia cards.
+- `cloudflare.config.ts`, `web/_headers`: hosting on Cloudflare Workers static assets.
 - `README.md`: project overview.
 
 Top of the tree: Western Nostratic (Afroasiatic, Indo-European, Kartvelian) and Eastern Nostratic
@@ -18,7 +24,10 @@ Top of the tree: Western Nostratic (Afroasiatic, Indo-European, Kartvelian) and 
 
 ## Setup / Build / Run / Test
 
-- Open the file in XMind. Nothing is built or tested.
+- Open the map in XMind. The site has no build step and no automated tests.
+- After changing the map, run `python3 scripts/export_web_data.py`; do not edit `tree.json` by hand.
+- Preview the site with `python3 -m http.server 8787 --directory web`. That server ignores
+  `web/_headers`: after adding an outside host, also update the Content-Security-Policy there.
 - To read or diff the tree without XMind, list or extract `content.xml` from the archive
   (read-only):
 

@@ -49,6 +49,8 @@ async function fetchRestSummary(lang, title, signal) {
   const resp = await fetch(url, { signal, headers: { Accept: 'application/json' } });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const data = await resp.json();
+  // A list of namesakes describes none of them
+  if (data.type === 'disambiguation') return null;
   const result = {
     lang,
     title: data.title || title,

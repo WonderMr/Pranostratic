@@ -1,4 +1,4 @@
-import { MAP_UI_LANGUAGES, detectBrowserLanguage, resolveNodeIdForLang, getLangMeta, t, applyTranslations } from './i18n.js';
+import { MAP_UI_LANGUAGES, BCP47_NODE_MAP, detectBrowserLanguage, resolveNodeIdForLang, getLangMeta, hasOwnStrings, t, applyTranslations } from './i18n.js';
 import { FanRenderer } from './fan-renderer.js';
 import { fetchNodeWikiSummary } from './wiki-enricher.js';
 
@@ -62,6 +62,7 @@ const els = {
   toggleSpeakerWidthBtn: document.getElementById('toggleSpeakerWidthBtn'),
   speakerLegend: document.getElementById('speakerLegend'),
   familyQuickBar: document.getElementById('familyQuickBar'),
+  statusFilterPills: document.getElementById('statusFilterPills'),
 
   atlasSearchInput: document.getElementById('atlasSearchInput'),
   searchDropdown: document.getElementById('searchDropdown'),
@@ -123,7 +124,8 @@ function fmtNum(n) {
 
 function formatSpeakers(n, status = 'living') {
   const val = Number(n || 0);
-  if (status === 'extinct' || val <= 0) return '† 0';
+  if (status === 'extinct') return '† 0';
+  if (val <= 0) return t(state.lang, 'speakersNoData');
   const isRu = state.lang === 'ru';
   if (val >= 1e9) {
     const s = (val / 1e9).toFixed(val >= 1e10 ? 1 : 2).replace(/\.0+$/, '');
@@ -140,11 +142,63 @@ function formatSpeakers(n, status = 'living') {
   return `≈ ${fmtNum(val)}`;
 }
 
+/** Node name in the visitor's language where one is known: Russian as on the map, English for the other interfaces. */
+function nodeName(node) {
+  if (state.lang === 'ru' || !node.titleEn) return node.title;
+  const mark = node.title.includes('(†)') ? ' (†)' : node.title.includes('†') ? ' †' : '';
+  return `${node.titleEn}${mark}${node.uncertain && !node.titleEn.includes('?') ? ' ?' : ''}`;
+}
+
+function famName(fam) {
+  return state.lang === 'ru' ? fam.nameRu : fam.nameEn;
+}
+
+/** One-line summary shown in the hover tooltip of the fan and the tree. */
+function describeNodeMeta(node) {
+  const fam = node.familyId ? state.familyMap[node.familyId] : null;
+  const status = { extinct: 'statusExtinct', endangered: 'statusEndangered' }[node.status] || 'statusLiving';
+  const parts = [
+    fam && famName(fam),
+    t(state.lang, status),
+    node.status !== 'extinct' && `${formatSpeakers(node.speakersTotal, node.status)}${node.speakersTotal ? ` ${t(state.lang, 'speakersUnitShort')}` : ''}`,
+    node.descendants > 0 && `${t(state.lang, 'passDescendants')}: ${fmtNum(node.descendants)}`,
+    node.note && `★ ${t(state.lang, 'noteLabel')}`,
+  ];
+  return parts.filter(Boolean).join(' · ');
+}
+
 function showToast(msg) {
   els.toast.textContent = msg;
   els.toast.hidden = false;
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => { els.toast.hidden = true; }, 2400);
+}
+
+function prefersReducedMotion() {
+  return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+}
+
+// Browsers throw on any access to localStorage when the visitor has blocked site data
+const store = {
+  get(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* the choice lasts until the page is closed */ }
+  },
+};
+
+function scrollToSection(id, behavior = prefersReducedMotion() ? 'auto' : 'smooth') {
+  // On small screens the toolbar takes a third of the height: go to the map itself
+  const target = id === 'atlas' && window.matchMedia('(max-width: 1024px)').matches ? 'atlasStage' : id;
+  document.getElementById(target).scrollIntoView({ behavior });
+}
+
+// Web fonts change the height of the sections above the map, so an automatic jump waits for them, but not for long
+function whenLayoutSettles() {
+  const fonts = new Promise((resolve) => requestAnimationFrame(() => (document.fonts?.ready ?? Promise.resolve()).then(resolve)));
+  const limit = new Promise((resolve) => setTimeout(resolve, 2500));
+  return Promise.race([fonts, limit]);
 }
 
 function getLineage(id) {
@@ -186,10 +240,15 @@ function startHeroCanvas(families) {
     canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
-  resize();
-  window.addEventListener('resize', resize);
+  let raf = null;
+  let onScreen = true;
+  const animated = () => onScreen && !prefersReducedMotion();
+  const schedule = () => {
+    if (raf === null) raf = requestAnimationFrame(tick);
+  };
 
   const tick = (now) => {
+    raf = null;
     ctx.clearRect(0, 0, w, h);
     const cx = w / 2;
     const cy = h * 0.46;
@@ -231,9 +290,21 @@ function startHeroCanvas(families) {
       }
     });
     ctx.globalAlpha = 1;
-    requestAnimationFrame(tick);
+    if (animated()) schedule();
   };
-  requestAnimationFrame(tick);
+
+  resize();
+  window.addEventListener('resize', () => {
+    resize();
+    schedule();
+  });
+  new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting;
+    if (animated()) schedule();
+  }).observe(canvas);
+  // The rays take their opacity from the theme, so a still picture is redrawn when it changes
+  new MutationObserver(schedule).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  schedule();
 }
 
 /* ==========================================================================
@@ -263,7 +334,7 @@ function renderFamilyShowcase() {
       </div>
       <div class="family-card-speakers">${esc(formatSpeakers(fam.speakersTotal, 'living'))} ${esc(t(state.lang, 'speakersUnitShort'))} (L1)</div>
       <div class="family-scripts">${esc(fam.scripts)}</div>
-      <p class="family-summary">${esc(fam.summaryRu)}</p>
+      <p class="family-summary">${esc(state.lang === 'ru' ? fam.summaryRu : t(state.lang, `familySummary_${fam.key}`))}</p>
       <div class="family-bar-wrap">
         <div class="family-bar" aria-hidden="true">
           <div class="family-bar-living" style="width:${livingPct}%"></div>
@@ -271,7 +342,7 @@ function renderFamilyShowcase() {
         </div>
         <div class="family-card-foot">
           <span>${fmtNum(fam.livingNodes)} ${t(state.lang, 'filterLiving').toLowerCase()} · ${fmtNum(fam.extinctNodes + fam.endangeredNodes)} †</span>
-          <span class="family-action-link">${esc(t(state.lang, 'focusOnFan'))}</span>
+          <button type="button" class="family-action-link">${esc(t(state.lang, 'focusOnFan'))}</button>
         </div>
       </div>
     `;
@@ -292,7 +363,7 @@ function renderFamilyQuickBar() {
     btn.type = 'button';
     btn.className = 'fam-chip';
     btn.style.setProperty('--fam-color', fam.color);
-    btn.innerHTML = `<span class="fam-dot"></span><span>${esc(state.lang === 'ru' ? fam.nameRu : fam.nameEn)}</span>`;
+    btn.innerHTML = `<span class="fam-dot"></span><span>${esc(famName(fam))}</span>`;
     btn.addEventListener('click', () => {
       if (state.view === 'columns') {
         selectNode(fam.id);
@@ -313,10 +384,10 @@ function renderMillerColumns() {
 
   // Build column for root's children, then each selected node's children along the lineage
   const columns = [];
-  columns.push({ parent: null, title: 'Корень', items: [state.data.meta.rootId] });
+  columns.push({ parent: null, title: t(state.lang, 'rootLabel'), items: [state.data.meta.rootId] });
   for (const node of lineage) {
     if (node.children.length > 0) {
-      columns.push({ parent: node, title: node.title, items: node.children });
+      columns.push({ parent: node, title: nodeName(node), items: node.children });
     }
   }
 
@@ -341,12 +412,15 @@ function renderMillerColumns() {
       btn.type = 'button';
       btn.className = `miller-item${activeSet.has(nid) ? ' active' : ''}${n.status === 'extinct' ? ' extinct' : ''}`;
       btn.innerHTML = `
-        <span>${esc(n.title)}</span>
+        <span>${esc(nodeName(n))}</span>
         <span class="miller-item-meta">${n.children.length > 0 ? `${n.children.length} ›` : (n.wikiUrl ? '↗' : '')}</span>
       `;
       btn.addEventListener('click', () => {
         selectNode(nid, { skipFocus: true });
+        // The columns are rebuilt on selection: give keyboard focus back to the chosen item
+        track.querySelector(`[data-id="${nid}"]`)?.focus({ preventScroll: true });
       });
+      btn.dataset.id = nid;
       listEl.appendChild(btn);
     });
 
@@ -356,7 +430,11 @@ function renderMillerColumns() {
 
   // Smooth horizontal scroll to latest column
   requestAnimationFrame(() => {
-    els.columnsViewport.scrollTo({ left: track.scrollWidth, behavior: 'smooth' });
+    track.querySelectorAll('.miller-item.active').forEach((el) => {
+      const list = el.parentElement;
+      list.scrollTop = el.offsetTop - list.offsetTop - (list.clientHeight - el.offsetHeight) / 2;
+    });
+    els.columnsViewport.scrollTo({ left: track.scrollWidth, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   });
 }
 
@@ -375,7 +453,7 @@ function buildStructuredFallbackDescription(node) {
     const stEn = node.status === 'extinct' ? 'extinct (archival) node †'
       : node.status === 'endangered' ? 'critically endangered / revived node (†)'
       : 'living node';
-    return `${node.title} — ${stEn}${fam ? ` within the ${fam.nameEn} family` : ''}${parent ? `, under “${parent.title}”` : ''}.` +
+    return `${nodeName(node)} — ${stEn}${fam ? ` within the ${fam.nameEn} family` : ''}${parent ? `, under “${nodeName(parent)}”` : ''}.` +
       (node.descendants > 0 ? ` Contains ${node.descendants} nested branches and languages (${node.extinctDescendants} archival †).` : ' Terminal language or dialect on the genealogical tree.') +
       ` Lineage depth: ${lineage.length - 1}.`;
   }
@@ -388,17 +466,23 @@ function buildStructuredFallbackDescription(node) {
       : 'Конечный язык или диалект на генеалогическом древе.');
 }
 
+/** The text in the card is the atlas's own, not Wikipedia's. */
+function showAtlasEntryBadge() {
+  els.wikiLangBadge.textContent = t(state.lang, 'atlasEntry');
+  els.wikiLoadStatus.textContent = '';
+}
+
 async function loadWikiIntoInspector(node) {
   if (state.wikiAbort) state.wikiAbort.abort();
   state.wikiAbort = new AbortController();
   const signal = state.wikiAbort.signal;
 
   els.wikiThumb.hidden = true;
-  els.wikiThumb.src = '';
+  els.wikiThumb.removeAttribute('src');
 
-  if (!node.wikiUrl) {
-    els.wikiLangBadge.textContent = state.lang === 'ru' ? 'Справка атласа' : 'Atlas Entry';
-    els.wikiLoadStatus.textContent = '';
+  // No article, or a link to a section of an overview article, whose lead would describe something else
+  if (!node.wikiTitle) {
+    showAtlasEntryBadge();
     els.wikiExtract.textContent = buildStructuredFallbackDescription(node);
     return;
   }
@@ -406,6 +490,7 @@ async function loadWikiIntoInspector(node) {
   els.wikiLangBadge.textContent = `Wikipedia (${state.lang.toUpperCase()})`;
   els.wikiLoadStatus.textContent = t(state.lang, 'wikiLoading');
   els.wikiExtract.textContent = buildStructuredFallbackDescription(node);
+  els.wikiExtract.removeAttribute('lang');
 
   try {
     const summary = await fetchNodeWikiSummary(node, state.lang, signal);
@@ -414,6 +499,7 @@ async function loadWikiIntoInspector(node) {
       els.wikiLangBadge.textContent = `Wikipedia · ${summary.lang.toUpperCase()}`;
       els.wikiLoadStatus.textContent = summary.description ? summary.description.slice(0, 48) : '✓';
       els.wikiExtract.textContent = summary.extract;
+      els.wikiExtract.lang = summary.lang;
       if (summary.thumbnail) {
         els.wikiThumb.src = summary.thumbnail;
         els.wikiThumb.alt = summary.title;
@@ -426,23 +512,21 @@ async function loadWikiIntoInspector(node) {
         localizedAnchor.querySelector('span').textContent = `Wikipedia (${summary.lang.toUpperCase()}): ${summary.title}`;
       }
     } else {
-      els.wikiLoadStatus.textContent = '';
+      showAtlasEntryBadge();
     }
   } catch (err) {
-    if (err.name !== 'AbortError') {
-      els.wikiLoadStatus.textContent = 'offline';
-    }
+    if (err.name !== 'AbortError') showAtlasEntryBadge();
   }
 }
 
-function selectNode(id, { skipFocus = false } = {}) {
+function selectNode(id, { skipFocus = false, keepHash = false } = {}) {
   const node = state.data.nodes[id];
   if (!node) return;
   state.selectedId = id;
   els.inspector.classList.remove('collapsed');
 
   // Update URL hash cleanly without scrolling jump
-  if (window.location.hash !== `#node=${id}`) {
+  if (!keepHash && window.location.hash !== `#node=${id}`) {
     history.replaceState(null, '', `#node=${id}`);
   }
 
@@ -454,7 +538,7 @@ function selectNode(id, { skipFocus = false } = {}) {
   const fam = node.familyId ? state.familyMap[node.familyId] : null;
   const badges = [];
   if (fam) {
-    badges.push(`<span class="badge" style="color:${fam.color};border-color:${fam.color}55;background:${fam.color}18">${esc(state.lang === 'ru' ? fam.nameRu : fam.nameEn)}</span>`);
+    badges.push(`<span class="badge badge-family" style="--fam-color:${fam.color}">${esc(famName(fam))}</span>`);
   }
   if (node.status === 'extinct') {
     badges.push(`<span class="badge badge-extinct">${esc(t(state.lang, 'statusExtinct'))}</span>`);
@@ -467,15 +551,17 @@ function selectNode(id, { skipFocus = false } = {}) {
     badges.push(`<span class="badge badge-uncertain">${esc(t(state.lang, 'statusUncertain'))}</span>`);
   }
   if (node.style === 'semitic-traditional') {
-    badges.push(`<span class="badge" style="color:#7CCBFF;border-color:#7CCBFF55">Семитская: традиционная</span>`);
+    badges.push(`<span class="badge" style="color:#7CCBFF;border-color:#7CCBFF55">${esc(t(state.lang, 'semiticTraditional'))}</span>`);
   } else if (node.style === 'semitic-hetzron') {
-    badges.push(`<span class="badge" style="color:#D0A8FF;border-color:#D0A8FF55">Семитская: Хецрон–Хунергард</span>`);
+    badges.push(`<span class="badge" style="color:#D0A8FF;border-color:#D0A8FF55">${esc(t(state.lang, 'semiticHetzron'))}</span>`);
   }
   els.inspectorBadges.innerHTML = badges.join('');
 
   // Title & alternative names
-  els.inspectorTitle.textContent = node.title;
-  els.inspectorAlts.innerHTML = node.altNames.map(a => `<span class="alt-chip">${esc(a)}</span>`).join('');
+  els.inspectorTitle.textContent = nodeName(node);
+  // Next to an English name, show the name the map itself uses
+  const altNames = nodeName(node) === node.title ? node.altNames : [node.title];
+  els.inspectorAlts.innerHTML = altNames.map(a => `<span class="alt-chip">${esc(a)}</span>`).join('');
 
   // Note
   if (node.note) {
@@ -488,7 +574,7 @@ function selectNode(id, { skipFocus = false } = {}) {
   // Passport stats (4 tiles including approximate L1 speakers)
   els.inspectorPassport.innerHTML = `
     <div class="pass-item pass-item-speakers" title="${esc(t(state.lang, 'speakerLegendTitle'))}">
-      <span class="pass-val">${esc(formatSpeakers(node.speakersTotal, node.status))}</span>
+      <span class="pass-val"><bdi>${esc(formatSpeakers(node.speakersTotal, node.status))}</bdi></span>
       <span class="pass-key">${esc(t(state.lang, 'passSpeakers'))}</span>
     </div>
     <div class="pass-item"><span class="pass-val">${node.depth}</span><span class="pass-key">${esc(t(state.lang, 'passDepth'))}</span></div>
@@ -511,7 +597,7 @@ function selectNode(id, { skipFocus = false } = {}) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'child-row';
-      btn.innerHTML = `<span>⇄ ${esc(peer.title)}</span><span class="child-row-count">→</span>`;
+      btn.innerHTML = `<span>⇄ ${esc(nodeName(peer))}</span><span class="child-row-count">→</span>`;
       btn.addEventListener('click', () => jumpToNodeOnAtlas(peer.id, false));
       els.inspectorCrossList.appendChild(btn);
     });
@@ -520,28 +606,31 @@ function selectNode(id, { skipFocus = false } = {}) {
   }
 
   // External Links
-  const cleanQuery = encodeURIComponent(node.title.replace(/[†?()]/g, '').split('/')[0].trim());
   const linksHtml = [];
   if (node.wikiUrl) {
     linksHtml.push(
       `<a class="ext-link-btn" data-wiki-primary="1" href="${esc(node.wikiUrl)}" target="_blank" rel="noopener noreferrer">` +
-      `<span>Wikipedia (${(node.wikiLang || 'ru').toUpperCase()}): ${esc(node.wikiTitle || node.title)}</span><span>↗</span></a>`
+      `<span>Wikipedia (${(node.wikiLang || 'ru').toUpperCase()}): ${esc(node.wikiTitle || nodeName(node))}</span><span>↗</span></a>`
     );
     if (state.lang !== (node.wikiLang || 'ru')) {
       linksHtml.push(
         `<a class="ext-link-btn" href="${esc(node.wikiUrl)}" target="_blank" rel="noopener noreferrer">` +
-        `<span>Оригинал на карте (RU Wikipedia)</span><span>↗</span></a>`
+        `<span>${esc(t(state.lang, 'originalWikiLink'))}</span><span>↗</span></a>`
       );
     }
   }
-  linksHtml.push(
-    `<a class="ext-link-btn" href="https://glottolog.org/glottolog?search=${cleanQuery}" target="_blank" rel="noopener noreferrer">` +
-    `<span>Glottolog — поиск классификации</span><span>↗</span></a>`
+  const searchLink = (url, query, labelKey) => linksHtml.push(
+    `<a class="ext-link-btn" href="${url}${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer">` +
+    `<span>${esc(t(state.lang, labelKey))}</span><span>↗</span></a>`
   );
-  linksHtml.push(
-    `<a class="ext-link-btn" href="https://en.wikipedia.org/w/index.php?search=${cleanQuery}+language" target="_blank" rel="noopener noreferrer">` +
-    `<span>English Wikipedia — поиск</span><span>↗</span></a>`
-  );
+  // Glottolog and English Wikipedia find nothing by a Russian name
+  const englishName = node.titleEn || node.wikiEn;
+  if (englishName) {
+    searchLink('https://glottolog.org/glottolog?search=', englishName.replace(/ (languages?|dialects?|(sub-)?branch|(sub)?group)$/, ''), 'glottologLink');
+    searchLink('https://en.wikipedia.org/w/index.php?search=', englishName, 'enWikiLink');
+  } else {
+    searchLink('https://ru.wikipedia.org/w/index.php?search=', node.title.replace(/[†?()]/g, '').split('/')[0].trim(), 'ruWikiLink');
+  }
   els.inspectorLinks.innerHTML = linksHtml.join('');
 
   // Direct Children list
@@ -554,7 +643,7 @@ function selectNode(id, { skipFocus = false } = {}) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `child-row${ch.status === 'extinct' ? ' extinct' : ''}`;
-      btn.innerHTML = `<span>${esc(ch.title)}</span><span class="child-row-count">${ch.descendants > 0 ? `+${ch.descendants}` : '•'}</span>`;
+      btn.innerHTML = `<span>${esc(nodeName(ch))}</span><span class="child-row-count">${ch.descendants > 0 ? `+${ch.descendants}` : '•'}</span>`;
       btn.addEventListener('click', () => {
         if (state.view === 'columns') {
           selectNode(cid, { skipFocus: true });
@@ -593,17 +682,23 @@ function renderBreadcrumbs(lineage) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `crumb-btn${idx === lineage.length - 1 ? ' current' : ''}`;
-      btn.textContent = n.title.length > 26 ? n.title.slice(0, 25) + '…' : n.title;
+      const name = nodeName(n);
+      btn.textContent = name.length > 26 ? name.slice(0, 25) + '…' : name;
       btn.addEventListener('click', () => selectNode(n.id));
       container.appendChild(btn);
     });
   };
   buildTrail(els.canvasBreadcrumb);
+  // Show the end of a long trail; scrollIntoView() here would stop the page's own smooth scroll
+  const rtl = document.documentElement.dir === 'rtl';
+  els.canvasBreadcrumb.scrollLeft = els.canvasBreadcrumb.scrollWidth * (rtl ? -1 : 1);
   buildTrail(els.inspectorBreadcrumb);
 }
 
 function jumpToNodeOnAtlas(id, expandChildren = false) {
-  document.getElementById('atlas').scrollIntoView({ behavior: 'smooth' });
+  // The visitor has chosen where to go: the automatic language focus must not take the map away
+  state.hasPlayedAutoFocus = true;
+  scrollToSection('atlas');
   if (state.view !== 'columns' && state.renderer) {
     if (expandChildren) {
       state.renderer.expandSubtree(id, 1);
@@ -618,18 +713,47 @@ function jumpToNodeOnAtlas(id, expandChildren = false) {
 /* ==========================================================================
    INSTANT FUZZY SEARCH ACROSS ALL 1,549 NODES
    ========================================================================== */
+function foldText(str) {
+  return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+/** Native, English and UI-language names of the living languages, so that "Japanese" or "日本語" finds «Японский». */
+function getSearchAliases() {
+  if (getSearchAliases.lang === state.lang) return getSearchAliases.map;
+  const map = new Map();
+  const add = (id, name) => {
+    if (!id || !name) return;
+    if (!map.has(id)) map.set(id, new Set());
+    map.get(id).add(foldText(name));
+  };
+  for (const l of MAP_UI_LANGUAGES) {
+    add(l.nodeId, l.native);
+    add(l.nodeId, l.label);
+  }
+  for (const fam of state.data.families) add(fam.id, fam.nameEn);
+  if (typeof Intl.DisplayNames === 'function') {
+    for (const loc of new Set(['en', state.lang])) {
+      const names = new Intl.DisplayNames([loc], { type: 'language', fallback: 'none' });
+      for (const [tag, id] of Object.entries(BCP47_NODE_MAP)) {
+        try { add(id, names.of(tag)); } catch { /* tag unknown to this browser */ }
+      }
+    }
+  }
+  getSearchAliases.lang = state.lang;
+  getSearchAliases.map = map;
+  return map;
+}
+
 function searchNodes(query, limit = 24) {
-  const q = query.trim().toLowerCase();
+  const q = foldText(query.trim());
   if (!q) return [];
+  const aliases = getSearchAliases();
+  const rank = (text) => (text === q ? 100 : text.startsWith(q) ? 80 : text.includes(q) ? 50 : 0);
   const results = [];
   for (const n of Object.values(state.data.nodes)) {
-    const titleLow = n.title.toLowerCase();
-    const noteLow = n.note ? n.note.toLowerCase() : '';
-    let score = 0;
-    if (titleLow === q) score = 100;
-    else if (titleLow.startsWith(q)) score = 80;
-    else if (titleLow.includes(q)) score = 50;
-    else if (noteLow.includes(q)) score = 20;
+    let score = Math.max(rank(foldText(n.title)), rank(foldText(n.titleEn || '')), n.wikiEn ? rank(foldText(n.wikiEn)) * 0.9 : 0);
+    for (const alias of aliases.get(n.id) || []) score = Math.max(score, rank(alias));
+    if (!score && n.note && foldText(n.note).includes(q)) score = 20;
     if (score > 0) results.push({ node: n, score });
   }
   results.sort((a, b) => b.score - a.score || a.node.depth - b.node.depth);
@@ -648,18 +772,18 @@ function bindSearch() {
     }
     dd.innerHTML = '';
     if (matches.length === 0) {
-      dd.innerHTML = `<div class="search-item"><span class="search-item-path">Ничего не найдено</span></div>`;
+      dd.innerHTML = `<div class="search-item"><span class="search-item-path">${esc(t(state.lang, 'searchEmpty'))}</span></div>`;
     } else {
       matches.forEach(n => {
         const fam = n.familyId ? state.familyMap[n.familyId] : null;
-        const path = getLineage(n.id).slice(1, -1).map(x => x.title).join(' › ');
+        const path = getLineage(n.id).slice(1, -1).map(nodeName).join(' › ');
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'search-item';
         btn.innerHTML = `
           <span class="search-item-main">
-            <span class="search-item-title">${esc(n.title)}</span>
-            <span class="search-item-path">${esc(path || 'Корень карты')}</span>
+            <span class="search-item-title">${esc(nodeName(n))}</span>
+            <span class="search-item-path">${esc(path || t(state.lang, 'rootLabel'))}</span>
           </span>
           <span class="search-item-dot" style="background:${fam ? fam.color : '#E2B96F'}"></span>
         `;
@@ -674,27 +798,62 @@ function bindSearch() {
     dd.hidden = false;
   };
 
+  const openSearch = () => {
+    document.getElementById('atlas').scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    input.focus({ preventScroll: true });
+  };
+
   input.addEventListener('input', update);
   input.addEventListener('focus', update);
+  // Enter opens the first match; the arrows walk through the list
+  els.atlasSearchInput.closest('.atlas-search-wrap').addEventListener('keydown', (e) => {
+    const items = [...dd.querySelectorAll('button.search-item')];
+    if (dd.hidden || items.length === 0) return;
+    if (e.key === 'Enter' && e.target === input) {
+      e.preventDefault();
+      items[0].click();
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const next = items.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1);
+      (items[next] || (next < 0 ? input : items[items.length - 1])).focus();
+    }
+  });
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.atlas-search-wrap')) dd.hidden = true;
   });
 
+  // The map from the keyboard: arrows walk the tree, Enter opens and closes a branch
+  document.getElementById('atlasSvg').addEventListener('keydown', (e) => {
+    const node = state.data.nodes[state.selectedId] || state.data.nodes[state.data.meta.rootId];
+    const siblings = state.data.nodes[node.parentId]?.children || [node.id];
+    const step = (delta) => siblings[(siblings.indexOf(node.id) + delta + siblings.length) % siblings.length];
+    const target = {
+      ArrowLeft: node.parentId, ArrowRight: node.children[0], ArrowUp: step(-1), ArrowDown: step(1),
+    }[e.key];
+    if (target) {
+      e.preventDefault();
+      state.renderer.focusNode(target);
+      selectNode(target, { skipFocus: true });
+    } else if ((e.key === 'Enter' || e.key === ' ') && node.children.length) {
+      e.preventDefault();
+      state.renderer.toggleExpand(node.id);
+    }
+  });
+
   // Keyboard shortcut `/` or Cmd+K
   document.addEventListener('keydown', (e) => {
+    if (!els.langModal.hidden && e.key !== 'Escape') return;
     if ((e.key === '/' && document.activeElement.tagName !== 'INPUT') || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
       e.preventDefault();
-      document.getElementById('atlas').scrollIntoView({ behavior: 'smooth' });
-      setTimeout(() => input.focus(), 250);
+      openSearch();
     } else if (e.key === 'Escape') {
       dd.hidden = true;
-      els.langModal.hidden = true;
+      closeLangModal();
     }
   });
 
   els.openSearchBtn.addEventListener('click', () => {
-    document.getElementById('atlas').scrollIntoView({ behavior: 'smooth' });
-    setTimeout(() => input.focus(), 300);
+    openSearch();
   });
 }
 
@@ -702,17 +861,17 @@ function bindSearch() {
    CHAPTER 4: DEDICATED ARCHIVAL LANGUAGES HALL (284 EXTINCT & ENDANGERED)
    ========================================================================== */
 function getFilteredArchivalNodes() {
-  const q = state.archivalQuery.trim().toLowerCase();
+  const q = foldText(state.archivalQuery.trim());
   return Object.values(state.data.nodes).filter(n => {
     if (n.status !== 'extinct' && n.status !== 'endangered') return false;
     if (state.archivalFamily !== 'all' && n.familyId !== state.archivalFamily) return false;
     if (state.archivalOnlyLeaves && !n.isLeaf) return false;
     if (q) {
-      const hay = `${n.title} ${n.note || ''}`.toLowerCase();
+      const hay = foldText(`${n.title} ${n.titleEn || ''} ${n.wikiEn || ''} ${n.note || ''}`);
       if (!hay.includes(q)) return false;
     }
     return true;
-  }).sort((a, b) => a.depth - b.depth || a.title.localeCompare(b.title, 'ru'));
+  }).sort((a, b) => a.depth - b.depth || nodeName(a).localeCompare(nodeName(b), state.lang));
 }
 
 function renderArchivalTabs() {
@@ -735,7 +894,7 @@ function renderArchivalTabs() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `filter-pill${state.archivalFamily === fam.id ? ' active' : ''}`;
-    btn.innerHTML = `<span class="fam-dot" style="display:inline-block;margin-inline-end:6px;background:${fam.color}"></span>${esc(state.lang === 'ru' ? fam.nameRu : fam.nameEn)} (${count})`;
+    btn.innerHTML = `<span class="fam-dot" style="display:inline-block;margin-inline-end:6px;background:${fam.color}"></span>${esc(famName(fam))} (${count})`;
     btn.addEventListener('click', () => {
       state.archivalFamily = fam.id;
       state.archivalLimit = 48;
@@ -754,16 +913,16 @@ function renderArchivalGrid() {
 
   slice.forEach(n => {
     const fam = n.familyId ? state.familyMap[n.familyId] : null;
-    const path = getLineage(n.id).slice(2, -1).map(x => x.title).join(' › ');
+    const path = getLineage(n.id).slice(2, -1).map(nodeName).join(' › ');
     const card = document.createElement('article');
     card.className = 'archival-card';
     card.style.setProperty('--fam-color', fam ? fam.color : '#D88C72');
     card.innerHTML = `
       <div class="archival-card-top">
-        <h3 class="archival-card-title">${esc(n.title)}</h3>
+        <h3 class="archival-card-title">${esc(nodeName(n))}</h3>
         <span class="badge ${n.status === 'endangered' ? 'badge-endangered' : 'badge-extinct'}">${n.status === 'endangered' ? '(†)' : '†'}</span>
       </div>
-      <div class="archival-card-path">${esc(path || (fam ? fam.nameRu : ''))}</div>
+      <div class="archival-card-path">${esc(path || (fam ? famName(fam) : ''))}</div>
       ${n.note ? `<p class="archival-card-note">${esc(n.note)}</p>` : ''}
       <div class="archival-card-actions">
         <button type="button" class="archival-btn" data-act="inspect">${esc(t(state.lang, 'openCard'))}</button>
@@ -784,6 +943,11 @@ function renderArchivalGrid() {
 /* ==========================================================================
    MULTILINGUAL LANGUAGE PICKER MODAL (ALL 7 FAMILIES + ARCHIVAL TAB)
    ========================================================================== */
+function langLabel(lang) {
+  if (state.lang === 'ru') return lang.code === 'ru' ? 'Русский' : lang.label;
+  return (typeof Intl.DisplayNames === 'function' && new Intl.DisplayNames([state.lang, 'en'], { type: 'language' }).of(lang.code)) || lang.code.toUpperCase();
+}
+
 function renderLanguageModal() {
   // Tab 1: Living UI Languages grouped by the 7 families
   els.langTabLiving.innerHTML = '';
@@ -793,9 +957,9 @@ function renderLanguageModal() {
     const block = document.createElement('div');
     block.className = 'lang-family-block';
     block.innerHTML = `
-      <h4 class="lang-family-title" style="color:${fam.color}">
+      <h4 class="lang-family-title" style="--fam-color:${fam.color}">
         <span class="fam-dot" style="background:${fam.color}"></span>
-        <span>${esc(state.lang === 'ru' ? fam.nameRu : fam.nameEn)}</span>
+        <span>${esc(famName(fam))}</span>
         <span style="opacity:.6;font-weight:500">· ${esc(fam.scripts)}</span>
       </h4>
       <div class="lang-grid"></div>
@@ -805,10 +969,10 @@ function renderLanguageModal() {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `lang-option${lang.code === state.lang ? ' active' : ''}`;
-      btn.innerHTML = `<span class="lang-native">${esc(lang.native)}</span><span class="lang-en">${esc(lang.label)} · ${lang.code.toUpperCase()}${lang.dir === 'rtl' ? ' · RTL' : ''}</span>`;
+      btn.innerHTML = `<span class="lang-native">${esc(lang.native)}</span><span class="lang-en">${esc(langLabel(lang))}${hasOwnStrings(lang.code) ? '' : ` · ${esc(t(state.lang, 'uiInEnglish'))}`}</span>`;
       btn.addEventListener('click', () => {
         setLanguage(lang.code, { userInitiated: true });
-        els.langModal.hidden = true;
+        closeLangModal();
       });
       grid.appendChild(btn);
     });
@@ -843,17 +1007,17 @@ function renderLanguageModal() {
     <div class="lang-grid" id="modalIconicArchivalGrid"></div>
   `;
   els.langTabArchival.querySelector('#modalGoArchivalBtn').addEventListener('click', () => {
-    els.langModal.hidden = true;
-    document.getElementById('archival').scrollIntoView({ behavior: 'smooth' });
+    closeLangModal();
+    scrollToSection('archival');
   });
   const ig = els.langTabArchival.querySelector('#modalIconicArchivalGrid');
   iconicNodes.forEach(n => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'lang-option';
-    btn.innerHTML = `<span class="lang-native" style="color:var(--archival)">${esc(n.title)}</span><span class="lang-en">${esc(state.familyMap[n.familyId]?.nameRu || '')}</span>`;
+    btn.innerHTML = `<span class="lang-native" style="color:var(--archival)">${esc(nodeName(n))}</span><span class="lang-en">${esc(n.familyId ? famName(state.familyMap[n.familyId]) : '')}</span>`;
     btn.addEventListener('click', () => {
-      els.langModal.hidden = true;
+      closeLangModal();
       jumpToNodeOnAtlas(n.id, true);
     });
     ig.appendChild(btn);
@@ -862,11 +1026,26 @@ function renderLanguageModal() {
   renderModalAllMapList('');
 }
 
+function openLangModal() {
+  openLangModal.opener = document.activeElement;
+  els.langModal.hidden = false;
+  document.body.classList.add('modal-open');
+  els.closeLangModalBtn.focus();
+}
+
+function closeLangModal() {
+  if (els.langModal.hidden) return;
+  els.langModal.hidden = true;
+  document.body.classList.remove('modal-open');
+  openLangModal.opener?.focus({ preventScroll: true });
+}
+
+const MODAL_LIST_LIMIT = 90;
+
 function renderModalAllMapList(query) {
-  const q = query.trim().toLowerCase();
-  const list = Object.values(state.data.nodes)
-    .filter(n => !q || n.title.toLowerCase().includes(q))
-    .slice(0, 90);
+  const q = query.trim();
+  const found = q ? searchNodes(q, Infinity) : Object.values(state.data.nodes);
+  const list = found.slice(0, MODAL_LIST_LIMIT);
   els.modalAllMapList.innerHTML = '';
   list.forEach(n => {
     const fam = n.familyId ? state.familyMap[n.familyId] : null;
@@ -874,15 +1053,23 @@ function renderModalAllMapList(query) {
     btn.type = 'button';
     btn.className = 'lang-option';
     btn.innerHTML = `
-      <span class="lang-native" style="${n.status === 'extinct' ? 'color:var(--archival)' : ''}">${esc(n.title)}</span>
-      <span class="lang-en">${esc(fam ? fam.nameRu : 'Корень')} · ${n.status === 'extinct' ? '†' : 'живой'}</span>
+      <span class="lang-native" style="${n.status === 'extinct' ? 'color:var(--archival)' : ''}">${esc(nodeName(n))}</span>
+      <span class="lang-en">${esc(fam ? famName(fam) : t(state.lang, 'rootLabel'))}${n.status === 'extinct' ? ' · †' : n.status === 'endangered' ? ' · (†)' : ''}</span>
     `;
     btn.addEventListener('click', () => {
-      els.langModal.hidden = true;
+      closeLangModal();
       jumpToNodeOnAtlas(n.id, false);
     });
     els.modalAllMapList.appendChild(btn);
   });
+  if (list.length < found.length || found.length === 0) {
+    const note = document.createElement('p');
+    note.className = 'modal-list-note';
+    note.textContent = found.length === 0
+      ? t(state.lang, 'searchEmpty')
+      : t(state.lang, 'listTruncated').replace('{shown}', fmtNum(list.length)).replace('{total}', fmtNum(found.length));
+    els.modalAllMapList.appendChild(note);
+  }
 }
 
 function syncVisibleCounter({ visible, total }) {
@@ -905,14 +1092,14 @@ function updateDetectedLanguageUI() {
   }
 
   const lineage = getLineage(node.id);
-  const shortTrail = lineage.slice(2, -1).map(n => n.title.split('/')[0].trim()).join(' › ');
+  const shortTrail = lineage.slice(2, -1).map(n => nodeName(n).split('/')[0].trim()).join(' › ');
   if (els.heroDetectedPill) {
-    els.heroDetectedName.textContent = node.title;
+    els.heroDetectedName.textContent = nodeName(node);
     els.heroDetectedPath.textContent = shortTrail ? `· ${shortTrail}` : '';
     els.heroDetectedPill.hidden = false;
   }
   if (els.focusMyLangBtn) {
-    const shortName = node.title.split('(')[0].split('/')[0].trim();
+    const shortName = nodeName(node).split('(')[0].split('/')[0].replace(/ languages?$/, '').trim();
     els.focusMyLangLabel.textContent = `${t(state.lang, 'myLangBtn')}: ${shortName}`;
     els.focusMyLangBtn.hidden = false;
   }
@@ -925,11 +1112,12 @@ async function runCinematicLanguageFocus(targetId, { scrollToAtlas = false } = {
   state.hasPlayedAutoFocus = true;
   if (state.view === 'columns') setViewMode('fan');
   if (scrollToAtlas) {
-    document.getElementById('atlas').scrollIntoView({ behavior: 'smooth' });
+    scrollToSection('atlas');
   }
 
+  state.renderer.cancelCinematic();
   if (els.autoFocusBanner) {
-    els.autoFocusStep.textContent = node.title;
+    els.autoFocusStep.textContent = nodeName(node);
     els.autoFocusBanner.hidden = false;
   }
 
@@ -937,13 +1125,13 @@ async function runCinematicLanguageFocus(targetId, { scrollToAtlas = false } = {
     expandChildren: true,
     onStep: (stepNode) => {
       if (els.autoFocusStep) {
-        els.autoFocusStep.textContent = stepNode.title;
+        els.autoFocusStep.textContent = nodeName(stepNode);
       }
       renderBreadcrumbs(getLineage(stepNode.id));
     },
     onDone: (finalNode) => {
       if (els.autoFocusBanner) els.autoFocusBanner.hidden = true;
-      selectNode(finalNode.id, { skipFocus: true });
+      selectNode(finalNode.id, { skipFocus: true, keepHash: window.location.hash === '' });
     },
   });
 }
@@ -951,7 +1139,7 @@ async function runCinematicLanguageFocus(targetId, { scrollToAtlas = false } = {
 function setLanguage(code, { userInitiated = false } = {}) {
   state.lang = code;
   if (userInitiated) {
-    localStorage.setItem('pranostratic_lang', code);
+    store.set('pranostratic_lang', code);
   }
   const meta = getLangMeta(code);
   els.activeLangLabel.textContent = meta.native;
@@ -973,19 +1161,27 @@ function setLanguage(code, { userInitiated = false } = {}) {
     };
   }
   updateDetectedLanguageUI();
-  if (state.renderer) syncVisibleCounter(state.renderer.getVisibleCount());
+  if (state.renderer?.layoutNodes.size) state.renderer.render();
 
   if (userInitiated && meta.nodeId && state.data?.nodes[meta.nodeId]) {
     runCinematicLanguageFocus(meta.nodeId, { scrollToAtlas: true });
   } else if (state.selectedId) {
-    selectNode(state.selectedId, { skipFocus: true });
+    selectNode(state.selectedId, { skipFocus: true, keepHash: true });
   }
 }
 
 /* ==========================================================================
    CONTROLS, THEME & INITIALIZATION
    ========================================================================== */
+function markStatusFilter(filter) {
+  document.querySelectorAll('#statusFilterPills .filter-pill[data-filter]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.filter === filter);
+    b.setAttribute('aria-pressed', String(b.dataset.filter === filter));
+  });
+}
+
 function setViewMode(mode) {
+  state.renderer?.cancelCinematic();
   state.view = mode;
   document.querySelectorAll('.seg-btn').forEach(b => {
     const active = b.dataset.view === mode;
@@ -996,7 +1192,9 @@ function setViewMode(mode) {
   const isColumns = mode === 'columns';
   els.svgViewport.hidden = isColumns;
   els.columnsViewport.hidden = !isColumns;
-  els.canvasControls.style.display = isColumns ? 'none' : 'flex';
+  // Depth, zoom and the filters act on the drawn map only
+  els.canvasControls.hidden = isColumns;
+  els.statusFilterPills.hidden = isColumns;
 
   if (isColumns) {
     renderMillerColumns();
@@ -1022,14 +1220,17 @@ function setupScrollReveal() {
 
 function bindUI() {
   // Theme
-  const savedTheme = localStorage.getItem('pranostratic_theme') || 'dark';
-  document.documentElement.setAttribute('data-theme', savedTheme);
+  const applyTheme = (theme) => {
+    document.documentElement.setAttribute('data-theme', theme);
+    document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#F6F1E7' : '#080A0F';
+  };
+  applyTheme(store.get('pranostratic_theme') === 'light' ? 'light' : 'dark');
   els.themeToggleBtn.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
     const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    localStorage.setItem('pranostratic_theme', next);
+    applyTheme(next);
+    store.set('pranostratic_theme', next);
   });
 
   // View Switcher
@@ -1039,8 +1240,7 @@ function bindUI() {
 
   // Depth slider (1 .. maxDepth = 14, all 1,549 nodes!)
   els.depthSlider.addEventListener('input', () => {
-    state.renderer.cancelCinematic();
-    if (els.autoFocusBanner) els.autoFocusBanner.hidden = true;
+    state.renderer?.cancelCinematic();
     const d = Number(els.depthSlider.value);
     const maxD = Number(els.depthSlider.max) || 14;
     els.depthVal.textContent = d >= maxD ? `${d}` : String(d);
@@ -1055,8 +1255,7 @@ function bindUI() {
   els.zoomInBtn.addEventListener('click', () => state.renderer.zoomStep(1.32));
   els.zoomOutBtn.addEventListener('click', () => state.renderer.zoomStep(1 / 1.32));
   els.zoomFitBtn.addEventListener('click', () => {
-    state.renderer.cancelCinematic();
-    if (els.autoFocusBanner) els.autoFocusBanner.hidden = true;
+    state.renderer?.cancelCinematic();
     state.renderer.fitToView({ animate: true });
   });
   els.expandAllVisibleBtn.addEventListener('click', () => {
@@ -1066,8 +1265,7 @@ function bindUI() {
   });
 
   const toggleAllNodes = () => {
-    state.renderer.cancelCinematic();
-    if (els.autoFocusBanner) els.autoFocusBanner.hidden = true;
+    state.renderer?.cancelCinematic();
     const { visible, total } = state.renderer.getVisibleCount();
     const maxD = state.data.meta.maxDepth || 14;
     if (visible >= total) {
@@ -1092,22 +1290,16 @@ function bindUI() {
   els.focusMyLangBtn?.addEventListener('click', triggerMyLangFocus);
   els.heroDetectedPill?.addEventListener('click', triggerMyLangFocus);
   els.autoFocusStopBtn?.addEventListener('click', () => {
-    state.renderer.cancelCinematic();
-    state.renderer.cancelCameraAnimation();
-    if (els.autoFocusBanner) els.autoFocusBanner.hidden = true;
+    state.renderer?.cancelCinematic();
+    state.renderer?.cancelCameraAnimation();
   });
 
   // Status filter pills
   document.querySelectorAll('#statusFilterPills .filter-pill[data-filter]').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('#statusFilterPills .filter-pill[data-filter]').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      state.renderer?.cancelCinematic();
+      markStatusFilter(btn.dataset.filter);
       state.renderer.statusFilter = btn.dataset.filter;
-      if (btn.dataset.filter !== 'all' && state.renderer.maxDepth < 5) {
-        state.renderer.maxDepth = 5;
-        els.depthSlider.value = '5';
-        els.depthVal.textContent = '5';
-      }
       state.renderer.render();
       state.renderer.fitToView();
     });
@@ -1118,8 +1310,12 @@ function bindUI() {
     const next = !state.renderer.showSemiticArcs;
     state.renderer.showSemiticArcs = next;
     els.toggleSemiticLinksBtn.classList.toggle('active', next);
+    els.toggleSemiticLinksBtn.setAttribute('aria-pressed', String(next));
     if (next) {
-      state.renderer.expandSubtree(SEMITIC_ID, 5);
+      for (const rel of state.data.relationships) {
+        state.renderer.expandPathTo(rel.end1);
+        state.renderer.expandPathTo(rel.end2);
+      }
       state.renderer.focusNode(SEMITIC_ID, 0.7);
       selectNode(SEMITIC_ID, { skipFocus: true });
     } else {
@@ -1132,6 +1328,7 @@ function bindUI() {
     const next = !state.renderer.scaleBySpeakers;
     state.renderer.scaleBySpeakers = next;
     els.toggleSpeakerWidthBtn.classList.toggle('active', next);
+    els.toggleSpeakerWidthBtn.setAttribute('aria-pressed', String(next));
     if (els.speakerLegend) els.speakerLegend.hidden = !next;
     state.renderer.render();
   });
@@ -1176,12 +1373,20 @@ function bindUI() {
   });
 
   // Language modal controls
-  const openModal = () => { els.langModal.hidden = false; };
-  els.openLangModalBtn.addEventListener('click', openModal);
-  els.heroOpenLangsBtn.addEventListener('click', openModal);
-  els.closeLangModalBtn.addEventListener('click', () => { els.langModal.hidden = true; });
+  els.openLangModalBtn.addEventListener('click', openLangModal);
+  els.heroOpenLangsBtn.addEventListener('click', openLangModal);
+  els.closeLangModalBtn.addEventListener('click', closeLangModal);
   els.langModal.addEventListener('click', (e) => {
-    if (e.target === els.langModal) els.langModal.hidden = true;
+    if (e.target === els.langModal) closeLangModal();
+  });
+  els.langModal.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const focusable = [...els.langModal.querySelectorAll('button, input, a[href]')].filter(el => el.offsetParent !== null);
+    const edge = e.shiftKey ? focusable[0] : focusable[focusable.length - 1];
+    if (document.activeElement === edge) {
+      e.preventDefault();
+      (e.shiftKey ? focusable[focusable.length - 1] : focusable[0]).focus();
+    }
   });
 
   document.querySelectorAll('.modal-tab').forEach(tab => {
@@ -1237,7 +1442,17 @@ async function init() {
     onSelectNode: (id) => selectNode(id, { skipFocus: true }),
     onToggleNode: () => {},
     onRender: (counts) => syncVisibleCounter(counts),
-    formatSpeakers: (n, status) => `${formatSpeakers(n, status)}${status === 'extinct' || !n ? '' : ` ${t(state.lang, 'speakersUnitShort')}`}`,
+    describeNode: describeNodeMeta,
+    onFilterReset: () => markStatusFilter('all'),
+    onCinematicCancel: (id) => {
+      els.autoFocusBanner.hidden = true;
+      // The card shows the branch the flight has stopped on
+      if (id !== state.selectedId) selectNode(id, { skipFocus: true });
+    },
+    nameOf: nodeName,
+    overlay: () => (getComputedStyle(els.inspector).position === 'absolute' && !els.inspector.classList.contains('collapsed')
+      ? els.inspector.getBoundingClientRect()
+      : null),
   });
 
   bindUI();
@@ -1245,12 +1460,19 @@ async function init() {
   // Auto-detect visitor browser language (?lang= > saved choice > navigator.languages)
   const params = new URLSearchParams(window.location.search);
   const queryLang = params.get('lang');
-  const savedLang = localStorage.getItem('pranostratic_lang');
+  const savedLang = store.get('pranostratic_lang');
   state.detected = detectBrowserLanguage(state.data.nodes, { queryLang, savedLang });
   setLanguage(state.detected.uiLang, { userInitiated: false });
 
   state.renderer.render();
-  requestAnimationFrame(() => state.renderer.fitToView());
+  // Before the entry below: a later fit would cancel its camera move
+  state.renderer.fitToView();
+
+  // Links to a node pasted into an open tab, and the browser's own edits of the address
+  window.addEventListener('hashchange', () => {
+    const id = window.location.hash.match(/^#node=([0-9a-z]{26})$/)?.[1];
+    if (id && id !== state.selectedId && state.data.nodes[id]) jumpToNodeOnAtlas(id, false);
+  });
 
   // Cancel auto-scroll intro immediately if the user manually interacts first
   const cancelAutoScroll = () => { state.autoEntryCancelled = true; };
@@ -1263,6 +1485,8 @@ async function init() {
   const hashMatch = hash.match(/^#node=([0-9a-z]{26})$/);
   if (hashMatch && state.data.nodes[hashMatch[1]]) {
     jumpToNodeOnAtlas(hashMatch[1], false);
+    scrollToSection('atlas', 'instant');
+    whenLayoutSettles().then(() => { if (!state.autoEntryCancelled) scrollToSection('atlas', 'instant'); });
   } else if (state.detected?.nodeId && state.data.nodes[state.detected.nodeId]) {
     const targetId = state.detected.nodeId;
     const isAtlasDirect = hash === '#atlas' || Boolean(queryLang);
@@ -1270,7 +1494,7 @@ async function init() {
 
     // Always play cinematic focus when #atlas first enters viewport if not yet played
     const atlasEl = document.getElementById('atlas');
-    if (atlasEl && 'IntersectionObserver' in window) {
+    if (!isOtherAnchor && atlasEl && 'IntersectionObserver' in window) {
       const atlasObs = new IntersectionObserver((entries) => {
         if (entries.some(e => e.isIntersecting) && !state.hasPlayedAutoFocus) {
           atlasObs.disconnect();
@@ -1282,28 +1506,45 @@ async function init() {
 
     if (isAtlasDirect) {
       // Entered directly into #atlas or with ?lang= — focus immediately
-      requestAnimationFrame(() => runCinematicLanguageFocus(targetId, { scrollToAtlas: true }));
+      whenLayoutSettles().then(() => {
+        if (!state.hasPlayedAutoFocus) runCinematicLanguageFocus(targetId, { scrollToAtlas: !state.autoEntryCancelled });
+      });
     } else if (!isOtherAnchor) {
       // Bare root entry: brief 750ms Hero welcome beat, then glide into Fan & unfurl to user's language
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      if (reduced) {
-        selectNode(targetId, { skipFocus: false });
+      if (prefersReducedMotion()) {
+        state.hasPlayedAutoFocus = true;
+        selectNode(targetId, { keepHash: true });
       } else {
-        setTimeout(() => {
+        const heroBeat = new Promise((resolve) => setTimeout(resolve, 750));
+        Promise.all([heroBeat, whenLayoutSettles()]).then(() => {
           if (!state.autoEntryCancelled && !state.hasPlayedAutoFocus) {
             runCinematicLanguageFocus(targetId, { scrollToAtlas: true });
           }
-        }, 750);
+        });
       }
     } else {
-      selectNode(state.data.meta.rootId, { skipFocus: true });
+      selectNode(state.data.meta.rootId, { skipFocus: true, keepHash: true });
+      // The sections above have been filled in since the browser jumped to the anchor
+      const toAnchor = () => { if (!state.autoEntryCancelled) document.querySelector(hash).scrollIntoView({ behavior: 'instant' }); };
+      toAnchor();
+      whenLayoutSettles().then(toAnchor);
     }
   } else {
-    selectNode(state.data.meta.rootId, { skipFocus: true });
+    selectNode(state.data.meta.rootId, { skipFocus: true, keepHash: true });
   }
 }
 
 init().catch((err) => {
   console.error('Pranostratic Atlas boot failed:', err);
-  els.wikiExtract.textContent = `Ошибка загрузки данных карты: ${err.message}`;
+  const box = document.createElement('div');
+  box.className = 'load-error';
+  box.setAttribute('role', 'alert');
+  box.innerHTML = '<p>Не удалось загрузить данные карты. · The map data could not be loaded.</p>';
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'btn btn-primary';
+  retry.textContent = 'Повторить · Retry';
+  retry.addEventListener('click', () => window.location.reload());
+  box.appendChild(retry);
+  document.body.appendChild(box);
 });

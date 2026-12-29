@@ -5,9 +5,11 @@ from a proposed Pra-Nostratic (Nostratic, Borean) ancestor down to language fami
 individual languages and dialects. Useful for linguistics enthusiasts and students exploring
 macrofamily classifications. Node labels are in Russian.
 
+The map can be browsed as an interactive atlas at [pranostratic.org](https://pranostratic.org/).
+
 ## Contents
 
-`origin.of.languages.xmind` (XMind 3 format, about 1,100 nodes) covers:
+`origin.of.languages.xmind` (XMind 3 format, 1,549 nodes) covers:
 
 - Western Nostratic: Afroasiatic (Egyptian, Berber, Chadic, Cushitic, Omotic, Semitic),
   Indo-European (Aryan incl. Indo-Iranian, Greek–Phrygian–Armenian, Paleo-Balkan, Balto-Slavic, Germanic,
@@ -26,3 +28,17 @@ as XML in `content.xml` inside the file, which is a ZIP archive:
 ```sh
 unzip -p origin.of.languages.xmind content.xml
 ```
+
+## Web atlas
+
+`web/` is a static site without dependencies or a build step. Its dataset, `web/data/tree.json`, is
+generated from the map, so run the export again after changing the map:
+
+```sh
+python3 scripts/export_web_data.py
+python3 -m http.server 8787 --directory web
+```
+
+`scripts/fetch_wiki_titles.py` asks Wikipedia for the English names of articles that are new on the
+map; run it after the export, then export once more. Speaker numbers are rough estimates kept in
+`DIRECT_SPEAKERS`; a language without a figure is shown as having no data.

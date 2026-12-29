@@ -5,7 +5,7 @@ export default {
     domains: ["pranostratic.org", "www.pranostratic.org"],
     assets: {
       htmlHandling: "auto-trailing-slash",
-      notFoundHandling: "single-page-application",
+      notFoundHandling: "404-page",
     },
   },
 };

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PRANOSTRATIC — Интерактивный атлас и веер языков</title>
-  <meta name="description" content="Интерактивный динамический веер и генеалогический атлас 1 549 языков и диалектов ностратической (праностратической / борейской) макросемьи с залом архивных вымерших языков." />
+  <meta name="description" content="Интерактивный веер и атлас гипотетической ностратической макросемьи: 1 549 узлов (языки, диалекты и группы), описания из Википедии и зал архивных языков." />
   <meta name="theme-color" content="#080b14" />
   <link rel="canonical" href="https://pranostratic.org/" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
@@ -12,16 +12,22 @@
   <meta property="og:site_name" content="PRANOSTRATIC" />
   <meta property="og:url" content="https://pranostratic.org/" />
   <meta property="og:title" content="PRANOSTRATIC — Интерактивный атлас и веер языков" />
-  <meta property="og:description" content="Интерактивный генеалогический веер 1 549 языков и диалектов ностратической гипотезы, 34 живых языка интерфейса и зал 284 архивных вымерших языков." />
-  <meta name="twitter:card" content="summary" />
+  <meta property="og:description" content="Интерактивный веер гипотетической ностратической макросемьи: 1 549 узлов — языки, диалекты и группы — и зал 284 архивных узлов." />
+  <meta property="og:image" content="https://pranostratic.org/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Веер языковых семей гипотетической ностратической макросемьи" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="PRANOSTRATIC — Интерактивный атлас и веер языков" />
-  <meta name="twitter:description" content="Интерактивный генеалогический веер 1 549 языков и диалектов с залом 284 архивных вымерших языков." />
+  <meta name="twitter:description" content="Интерактивный веер гипотетической ностратической макросемьи: 1 549 узлов — языки, диалекты и группы — и зал 284 архивных узлов." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <a class="skip-link" href="#atlasSvg" data-i18n="skipToMap">К карте языков</a>
+  <noscript><p class="noscript-note">Карта и карточки языков работают только с включённым JavaScript. · The map needs JavaScript.</p></noscript>
   <!-- Ambient Celestial Backdrop -->
   <div class="ambient-bg" aria-hidden="true">
     <div class="ambient-orb orb-west"></div>
@@ -33,7 +39,7 @@
   <!-- Sticky Navigation Bar -->
   <header class="topbar" id="topbar">
     <div class="topbar-inner">
-      <a href="#hero" class="brand" aria-label="Pranostratic Home">
+      <a href="#hero" class="brand" aria-label="PRANOSTRATIC: наверх" data-i18n-aria="ariaHome">
         <span class="brand-emblem" aria-hidden="true">
           <svg viewBox="0 0 32 32" width="26" height="26" fill="none">
             <circle cx="16" cy="16" r="14" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 3" opacity="0.6"/>
@@ -48,7 +54,7 @@
         </span>
       </a>
 
-      <nav class="nav-links" aria-label="Main navigation">
+      <nav class="nav-links" aria-label="Разделы" data-i18n-aria="ariaNav">
         <a href="#families" class="nav-link" data-i18n="navFamilies">7 семей</a>
         <a href="#atlas" class="nav-link" data-i18n="navFan">Веер языков</a>
         <a href="#archival" class="nav-link nav-link-archival">
@@ -58,7 +64,7 @@
       </nav>
 
       <div class="topbar-actions">
-        <button class="icon-pill search-trigger" id="openSearchBtn" type="button" title="Поиск (/)">
+        <button class="icon-pill search-trigger" id="openSearchBtn" type="button" title="Поиск (/)" data-i18n-title="titleSearch">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <span class="pill-label" data-i18n="searchShort">Поиск</span>
           <kbd>/</kbd>
@@ -70,7 +76,7 @@
           <span class="lang-chevron">▾</span>
         </button>
 
-        <button class="icon-btn theme-toggle" id="themeToggleBtn" type="button" aria-label="Переключить тему" title="Тёмная / Пергаментная тема">
+        <button class="icon-btn theme-toggle" id="themeToggleBtn" type="button" aria-label="Переключить тему" data-i18n-aria="ariaTheme" title="Тёмная / пергаментная тема" data-i18n-title="titleTheme">
           <svg class="sun-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
           <svg class="moon-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
         </button>
@@ -94,7 +100,7 @@
         </h1>
 
         <p class="hero-lead reveal" data-i18n="heroLead">
-          Исследуйте живые и вымершие языки Евразии, Африки и Арктики на интерактивном радиальном веере. Переключайтесь между языками самой карты, открывайте описания и статьи Википедии для каждого узла и путешествуйте по Залу архивных языков †.
+          Исследуйте живые и вымершие языки Евразии, Африки и Арктики на интерактивном радиальном веере. Переключайтесь между языками самой карты, открывайте карточку каждого узла и статьи Википедии (у 895 узлов) и путешествуйте по Залу архивных языков †.
         </p>
 
         <div class="hero-cta reveal">
@@ -131,11 +137,11 @@
           </div>
           <div class="stat-card stat-card-archival">
             <span class="stat-num" id="statArchival">284</span>
-            <span class="stat-label" data-i18n="statArchival">архивных языков †</span>
+            <span class="stat-label" data-i18n="statArchival">архивных узлов †</span>
           </div>
           <div class="stat-card">
-            <span class="stat-num" id="statWiki">903</span>
-            <span class="stat-label" data-i18n="statLinks">проверенных ссылок</span>
+            <span class="stat-num" id="statWiki">895</span>
+            <span class="stat-label" data-i18n="statLinks">узла со статьёй Википедии</span>
           </div>
         </div>
 
@@ -146,7 +152,7 @@
           </span>
         </div>
 
-        <a href="#families" class="scroll-cue" aria-label="Scroll down">
+        <a href="#families" class="scroll-cue" aria-label="К семи семьям" data-i18n-aria="ariaScroll">
           <span data-i18n="scrollCue">Листайте вниз</span>
           <span class="scroll-line"></span>
         </a>
@@ -189,7 +195,7 @@
       <div class="atlas-toolbar">
         <div class="toolbar-row toolbar-main">
           <!-- View Mode Switcher -->
-          <div class="segmented" role="tablist" aria-label="Режим отображения">
+          <div class="segmented" role="tablist" aria-label="Режим отображения" data-i18n-aria="ariaViews">
             <button type="button" class="seg-btn active" data-view="fan" role="tab" aria-selected="true">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 12L12 3M12 12L19.8 16.5M12 12L4.2 16.5"/></svg>
               <span data-i18n="viewFan">Веер</span>
@@ -207,25 +213,25 @@
           <!-- Inline Search Box -->
           <div class="atlas-search-wrap">
             <svg class="search-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="search" id="atlasSearchInput" class="atlas-search-input" autocomplete="off" placeholder="Найти любой из 1 549 языков, ветвей, диалектов..." data-i18n-placeholder="searchPlaceholder" />
+            <input type="search" id="atlasSearchInput" aria-label="Поиск по карте" data-i18n-aria="ariaSearch" class="atlas-search-input" autocomplete="off" placeholder="Найти любой из 1 549 языков, ветвей, диалектов..." data-i18n-placeholder="searchPlaceholder" />
             <div class="search-dropdown" id="searchDropdown" hidden></div>
           </div>
 
           <!-- Depth & Camera Controls -->
           <div class="canvas-controls" id="canvasControls">
-            <label class="depth-control" title="Глубина раскрытия веера (1–14, до всех 1 549 узлов)">
+            <label class="depth-control" title="Глубина раскрытия карты: 1–14" data-i18n-title="titleDepth">
               <span data-i18n="depthLabel">Глубина</span>
               <input type="range" id="depthSlider" min="1" max="14" value="3" />
               <span class="depth-val" id="depthVal">3</span>
             </label>
             <div class="zoom-group">
-              <button type="button" class="ctrl-btn" id="zoomOutBtn" title="Отдалить (−)">−</button>
-              <button type="button" class="ctrl-btn" id="zoomFitBtn" title="Вписать в экран" data-i18n="fitBtn">Сброс</button>
-              <button type="button" class="ctrl-btn" id="zoomInBtn" title="Приблизить (+)">+</button>
+              <button type="button" class="ctrl-btn" id="zoomOutBtn" title="Отдалить (−)" data-i18n-title="titleZoomOut">−</button>
+              <button type="button" class="ctrl-btn" id="zoomFitBtn" title="Вписать в экран" data-i18n-title="titleFit" data-i18n="fitBtn">Сброс</button>
+              <button type="button" class="ctrl-btn" id="zoomInBtn" title="Приблизить (+)" data-i18n-title="titleZoomIn">+</button>
             </div>
-            <button type="button" class="ctrl-btn ctrl-expand" id="expandAllVisibleBtn" title="Раскрыть выбранную ветвь до всех конечных языков" data-i18n="expandBranchBtn">Раскрыть ветвь</button>
-            <button type="button" class="ctrl-btn ctrl-all-nodes" id="expandAllMapBtn" title="Детализировать веер до всех 1 549 узлов карты" data-i18n="expandAllMapBtn">Все 1 549</button>
-            <button type="button" class="ctrl-btn ctrl-my-lang" id="focusMyLangBtn" title="Сфокусироваться на языке вашего браузера" hidden>
+            <button type="button" class="ctrl-btn ctrl-expand" id="expandAllVisibleBtn" title="Раскрыть выбранную ветвь до всех конечных языков" data-i18n-title="titleExpand" data-i18n="expandBranchBtn">Раскрыть ветвь</button>
+            <button type="button" class="ctrl-btn ctrl-all-nodes" id="expandAllMapBtn" title="Раскрыть все 1 549 узлов карты" data-i18n-title="titleExpandAll" data-i18n="expandAllMapBtn">Все 1 549</button>
+            <button type="button" class="ctrl-btn ctrl-my-lang" id="focusMyLangBtn" title="Показать язык вашего браузера" data-i18n-title="titleMyLang" hidden>
               <span class="my-lang-dot" aria-hidden="true"></span>
               <span id="focusMyLangLabel" data-i18n="myLangBtn">Мой язык</span>
             </button>
@@ -235,16 +241,16 @@
         <!-- Filters & Family Quick-Focus Bar -->
         <div class="toolbar-row toolbar-filters">
           <div class="filter-pills" id="statusFilterPills">
-            <button type="button" class="filter-pill active" data-filter="all" data-i18n="filterAll">Все узлы</button>
-            <button type="button" class="filter-pill" data-filter="living" data-i18n="filterLiving">Живые</button>
-            <button type="button" class="filter-pill pill-archival" data-filter="archival" data-i18n="filterArchival">† Архивные</button>
-            <button type="button" class="filter-pill" data-filter="uncertain" data-i18n="filterUncertain">? Спорные</button>
-            <button type="button" class="filter-pill" data-filter="notes" data-i18n="filterNotes">С заметками</button>
-            <button type="button" class="filter-pill pill-semitic" id="toggleSemiticLinksBtn" data-i18n="filterSemitic">⇄ 13 связей семитских</button>
-            <button type="button" class="filter-pill pill-speakers active" id="toggleSpeakerWidthBtn" title="Масштабировать толщину ветвей по примерному числу носителей (L1)" data-i18n="filterSpeakerWidth">Толщина ≈ носители</button>
+            <button type="button" class="filter-pill active" data-filter="all" aria-pressed="true" data-i18n="filterAll">Все узлы</button>
+            <button type="button" class="filter-pill" data-filter="living" aria-pressed="false" data-i18n="filterLiving">Живые</button>
+            <button type="button" class="filter-pill pill-archival" data-filter="archival" aria-pressed="false" data-i18n="filterArchival">† Архивные</button>
+            <button type="button" class="filter-pill" data-filter="uncertain" aria-pressed="false" data-i18n="filterUncertain">? Спорные</button>
+            <button type="button" class="filter-pill" data-filter="notes" aria-pressed="false" data-i18n="filterNotes">С заметками</button>
+            <button type="button" class="filter-pill pill-semitic" id="toggleSemiticLinksBtn" aria-pressed="false" data-i18n="filterSemitic">⇄ 13 связей семитских</button>
+            <button type="button" class="filter-pill pill-speakers active" id="toggleSpeakerWidthBtn" aria-pressed="true" title="Толщина ветвей по примерному числу носителей (L1). Ветви без данных тонкие." data-i18n-title="titleWidth" data-i18n="filterSpeakerWidth">Толщина ≈ носители</button>
           </div>
 
-          <div class="family-dots" id="familyQuickBar" aria-label="Быстрый переход к семье"></div>
+          <div class="family-dots" id="familyQuickBar" aria-label="Быстрый переход к семье" data-i18n-aria="ariaFamilies"></div>
         </div>
       </div>
 
@@ -252,7 +258,7 @@
       <div class="atlas-stage" id="atlasStage">
         <!-- SVG Stage for Radial Fan & Horizontal Tree -->
         <div class="svg-viewport" id="svgViewport">
-          <svg id="atlasSvg" class="atlas-svg" role="img" aria-label="Интерактивный веер языков"></svg>
+          <svg id="atlasSvg" class="atlas-svg" role="application" tabindex="0" aria-label="Карта языков" data-i18n-aria="mapAriaLabel"></svg>
 
           <!-- Floating Breadcrumb Trail on Canvas -->
           <div class="canvas-breadcrumb" id="canvasBreadcrumb"></div>
@@ -262,7 +268,7 @@
             <span class="detected-pulse" aria-hidden="true"></span>
             <span class="autofocus-prefix" data-i18n="focusingBanner">Фокусировка на языке браузера</span>
             <strong class="autofocus-step" id="autoFocusStep"></strong>
-            <button type="button" class="autofocus-stop" id="autoFocusStopBtn" aria-label="Остановить анимацию">✕</button>
+            <button type="button" class="autofocus-stop" id="autoFocusStopBtn" aria-label="Остановить анимацию" data-i18n-aria="ariaStop">✕</button>
           </div>
 
           <!-- Floating Interactive Hint -->
@@ -271,7 +277,7 @@
           </div>
 
           <!-- Speaker-Proportional Stroke Width Legend -->
-          <div class="speaker-legend" id="speakerLegend" aria-label="Шкала толщины ветвей по числу носителей">
+          <div class="speaker-legend" id="speakerLegend" aria-label="Шкала толщины ветвей по числу носителей" data-i18n-aria="ariaLegend">
             <span class="legend-title" data-i18n="speakerLegendTitle">Толщина ветви ≈ носителей (L1)</span>
             <span class="legend-item">
               <svg width="20" height="12" viewBox="0 0 20 12" aria-hidden="true"><line x1="1" y1="6" x2="19" y2="6" stroke="#D88C72" stroke-width="1.1" stroke-dasharray="3 2.5"/></svg>
@@ -292,8 +298,8 @@
           </div>
 
           <!-- Live Visible Nodes Counter (click to toggle all 1,549 nodes) -->
-          <button type="button" class="visible-counter" id="visibleNodesCounter" title="Нажмите, чтобы раскрыть все 1 549 узлов">
-            <span id="visibleNodesCountVal">41 / 1 549</span>
+          <button type="button" class="visible-counter" id="visibleNodesCounter" title="Раскрыть или свернуть все 1 549 узлов" data-i18n-title="titleCounter">
+            <bdi id="visibleNodesCountVal">41 / 1 549</bdi>
             <span class="visible-counter-label" data-i18n="visibleNodesLabel">узлов на веере</span>
           </button>
 
@@ -307,15 +313,15 @@
         </div>
 
         <!-- Rich Slide-Over Language Inspector Panel -->
-        <aside class="inspector" id="inspector" aria-label="Карточка языка">
+        <aside class="inspector" id="inspector" aria-label="Карточка языка" data-i18n-aria="ariaCard">
           <div class="inspector-header">
             <div class="inspector-badges" id="inspectorBadges"></div>
-            <button type="button" class="inspector-close" id="inspectorCloseBtn" aria-label="Закрыть карточку">✕</button>
+            <button type="button" class="inspector-close" id="inspectorCloseBtn" aria-label="Закрыть карточку" data-i18n-aria="ariaCloseCard">✕</button>
           </div>
 
           <div class="inspector-scroll" id="inspectorScroll">
             <div class="inspector-breadcrumb" id="inspectorBreadcrumb"></div>
-            <h3 class="inspector-title" id="inspectorTitle">Праностратический / Ностратический / Борейский?</h3>
+            <h3 class="inspector-title" id="inspectorTitle" aria-live="polite">Праностратический / Ностратический / Борейский?</h3>
             <div class="inspector-alts" id="inspectorAlts"></div>
 
             <!-- Action Strip -->
@@ -395,7 +401,7 @@
         <div class="archival-controls">
           <div class="archival-search-wrap">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="search" id="archivalSearchInput" class="archival-search-input" placeholder="Поиск: хеттский, санскрит, готский, аккадский…" data-i18n-placeholder="archivalSearchPlaceholder" />
+            <input type="search" id="archivalSearchInput" aria-label="Поиск по архивным языкам" data-i18n-aria="ariaArchivalSearch" class="archival-search-input" placeholder="Поиск: хеттский, санскрит, готский, аккадский…" data-i18n-placeholder="archivalSearchPlaceholder" />
           </div>
           <div class="archival-family-tabs" id="archivalFamilyTabs"></div>
         </div>
@@ -421,7 +427,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="brand-title">PRANOSTRATIC</span>
-        <p data-i18n="footerNote">Интерактивная визуализация построена напрямую из валидированной карты origin.of.languages.xmind (1 549 узлов, 797 проверенных статей Википедии).</p>
+        <p data-i18n="footerNote">Интерактивная визуализация построена напрямую из валидированной карты origin.of.languages.xmind (1 549 узлов, у 895 есть ссылка на Википедию).</p>
       </div>
       <div class="footer-links">
         <a href="#hero" data-i18n="backToTop">Наверх ↑</a>
@@ -439,7 +445,7 @@
           <h3 id="langModalTitle" class="modal-title" data-i18n="langModalTitle">Языки карты</h3>
           <p class="modal-sub" data-i18n="langModalSub">Выберите живой язык для интерфейса и описаний Википедии — или перейдите в раздел «Архивные языки †» для древних и вымерших языков.</p>
         </div>
-        <button type="button" class="modal-close" id="closeLangModalBtn" aria-label="Закрыть">✕</button>
+        <button type="button" class="modal-close" id="closeLangModalBtn" aria-label="Закрыть" data-i18n-aria="ariaClose">✕</button>
       </div>
 
       <div class="modal-tabs" role="tablist">
@@ -461,7 +467,7 @@
         <!-- Tab 3: Searchable Index of ALL 1,549 languages/nodes on the map -->
         <div class="lang-tab-panel" id="langTabAllMap" hidden>
           <div class="modal-search-box">
-            <input type="search" id="modalAllMapSearch" placeholder="Фильтр по всем 1 549 языкам и диалектам..." data-i18n-placeholder="searchPlaceholder" />
+            <input type="search" id="modalAllMapSearch" aria-label="Поиск по всем узлам" data-i18n-aria="ariaAllSearch" placeholder="Фильтр по всем 1 549 языкам и диалектам..." data-i18n-placeholder="searchPlaceholder" />
           </div>
           <div class="allmap-list" id="modalAllMapList"></div>
         </div>

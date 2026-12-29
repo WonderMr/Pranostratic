@@ -6,7 +6,7 @@ import os
 import re
 import zipfile
 from datetime import datetime, timezone
-from urllib.parse import unquote, urlparse
+from urllib.parse import quote, unquote, urlparse
 import xml.etree.ElementTree as ET
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -55,7 +55,7 @@ FAMILY_META = {
     },
     "57030t44i0rnqrnv8mmv9jveg7": {
         "key": "altaic",
-        "nameRu": "Алтайская ветвь",
+        "nameRu": "Алтайские (гипотеза)",
         "nameEn": "Altaic (Hypothetical)",
         "macro": "east",
         "color": "#3EC49A",
@@ -123,8 +123,6 @@ SEMITIC_PARALLEL_EXCLUDE = {
     "5n3id5f041pdf9gc665nh09tv4",  # прасемитский язык (proto)
 }
 
-DEFAULT_LIVING_LEAF_SPEAKERS = 35_000
-DEFAULT_ENDANGERED_LEAF_SPEAKERS = 500
 
 # Curated approximate L1 (native) speaker counts (order-of-magnitude Ethnologue/Wikipedia figures)
 # keyed by verified tree.json node IDs. Reconstructed/extinct nodes explicitly carry 0.
@@ -333,15 +331,146 @@ DIRECT_SPEAKERS = {
     "f6r13dmkqi2d348mug9ghn2dki": 50,           # Науканский язык
 }
 
-def parse_wiki(href: str):
-    if not href or not href.startswith(("http://", "https://")):
+# The map links many branches to a section of an overview article ("Индоевропейские языки#Славянская_группа").
+# The atlas shows an article's lead, so these branches get the article that is about the branch itself.
+# Keyed by the section name in the link; a section without its own article keeps the link and shows no lead.
+SECTION_ARTICLES = {
+    "Египетская ветвь": "Египетский язык",
+    "Берберо-канарская ветвь": "Берберо-гуанчские языки",
+    "Чадская ветвь": "Чадские языки",
+    "Кушитская ветвь": "Кушитские языки",
+    "Омотская ветвь": "Омотские языки",
+    "Семитская ветвь": "Семитские языки",
+    "Нуристанская группа": "Нуристанские языки",
+    "Нуристанская подветвь": "Нуристанские языки",
+    "Индоарийская группа": "Индоарийские языки",
+    "Дардская группа": "Дардские языки",
+    "Иранская группа": "Иранские языки",
+    "Индоиранская подветвь": "Индоиранские языки",
+    "Арийская ветвь": "Индоиранские языки",
+    "Фригийская группа †": "Фригийский язык",
+    "Армянская группа": "Армянский язык",
+    "Греческая группа": "Греческая группа языков",
+    "Иллирийская группа": "Иллирийские языки",
+    "Фракийская группа †": "Фракийский язык",
+    "Палеобалканские языки": "Палеобалканские языки",
+    "Славянская группа": "Славянские языки",
+    "Балтийская группа": "Балтийские языки",
+    "Балто-славянская ветвь": "Балто-славянские языки",
+    "Англо-фризская подгруппа": "Англо-фризские языки",
+    "Западногерманская группа": "Западногерманские языки",
+    "Северогерманская (скандинавская) группа": "Скандинавские языки",
+    "Восточногерманская группа †": "Восточногерманские языки",
+    "Германская ветвь": "Германские языки",
+    "Оскско-умбрская группа †": "Оскско-умбрские языки",
+    "Латино-фалискская группа": "Латино-фалискские языки",
+    "Романская группа": "Романские языки",
+    "Италийская ветвь": "Италийские языки",
+    "Кельтская ветвь": "Кельтские языки",
+    "Тохарская ветвь †": "Тохарские языки",
+    "Анатолийская (хетто-лувийская) ветвь †": "Анатолийские языки",
+    "Венетская ветвь †": "Венетский язык (древний)",
+}
+
+# Links that lead to a disambiguation page or to an article about something else. None: no article of its own, so no link.
+ARTICLE_FIXES = {
+    "Гандхари": "Гандхари (язык)",
+    "Гонди": "Гонди (язык)",
+    "Колами": "Колами (язык)",
+    "Конкани": "Конкани (язык)",
+    "Малто": "Малто (язык)",
+    "Манда (язык)": "Манда (язык, Индия)",
+    "Фламандский диалект": "Фламандские диалекты",
+    "Баха": None,
+    "Кота (язык)": None,
+    "Малви": None,
+    "Южноаравийские языки": None,
+    "Лай (язык)": None,  # the Chin language of Myanmar, not the Chadic one
+    "Пантеллерия": None,  # the island
+    "Фала (язык)": None,  # redirects to Galician-Asturian
+    "Шува": None,  # a surname
+}
+
+# English names from the articles' interlanguage links, written by fetch_wiki_titles.py
+WIKI_TITLES_EN_PATH = os.path.join(REPO_ROOT, "scripts", "wiki_titles_en.json")
+with open(WIKI_TITLES_EN_PATH, encoding="utf-8") as titles_file:
+    WIKI_TITLES_EN = json.load(titles_file)
+
+# The top of the map, where the articles are broader than the nodes
+NAMES_EN = {
+    "Праностратический/ Ностратический/ Борейский?": "Pra-Nostratic / Nostratic / Borean?",
+    "Западно-ностратические языки": "Western Nostratic languages",
+    "Восточно-ностратические языки": "Eastern Nostratic languages",
+    "Индоевропейские/ ?Индо-хеттские?": "Indo-European / ?Indo-Hittite?",
+    "Берберо-канарская ветвь": "Berber-Canarian branch",
+    "Арийская ветвь": "Aryan (Indo-Iranian) branch",
+    "Греко-фригийско-армянская ветвь": "Greek-Phrygian-Armenian branch",
+    "Севернокартвельская (сванская) ветвь": "North Kartvelian (Svan) branch",
+    "Южнокартвельская (грузинско-занская) ветвь": "South Kartvelian (Georgian-Zan) branch",
+    "Южнодравидийская ветвь (Южнодравидийские I)": "South Dravidian branch (South Dravidian I)",
+    "Южно-центральная ветвь (Южнодравидийские II)": "South-Central branch (South Dravidian II)",
+    "Центральнодравидийская ветвь": "Central Dravidian branch",
+    "Севернодравидийская ветвь": "North Dravidian branch",
+    "Эскимосская ветвь": "Eskimo branch",
+}
+
+# Articles whose English counterpart has a broader or different subject
+NOT_A_NAME = {"Ирула", "Кхо"}
+
+
+GROUP_KINDS = (("подветвь", "sub-branch"), ("ветвь", "branch"), ("подгруппа", "subgroup"), ("группа", "group"))
+
+
+def name_stem(title: str) -> str:
+    """Reduce a Russian language name to its stem: "Хеттская подгруппа †" and "Хеттский язык" are both "хетт"."""
+    text = re.sub(r"\([^)]*\)", "", title.lower().replace("ё", "е")).split("/")[0]
+    text = re.sub(r"\b(язык[аи]?|диалект[ыа]?|наречи[ея]|(под)?группа|(под)?ветвь|говоры?|семья)\b", "", text)
+    text = re.sub(r"[^а-яa-z]", "", text)
+    return re.sub(r"([сц]ки[йе]|[сц]ка[я]|[сц]кое|ий|ие|ые|ый|ая|ое)$", "", text)
+
+
+def english_names(title: str, wiki_lang, wiki_title):
+    """(name for display, name for search only). An article often covers more than the node that links to it."""
+    if title in NAMES_EN:
+        return NAMES_EN[title], None
+    english = WIKI_TITLES_EN.get(wiki_title) if wiki_lang == "ru" and wiki_title not in NOT_A_NAME else None
+    if not english:
         return None, None
+    english = re.sub(r"\s*\([^)]*\)$", "", english)
+    # A branch often links to the article about its main language; keep the two apart by name
+    kind = next((en for ru, en in GROUP_KINDS if re.search(rf"\b{ru}\b", title.lower())), None)
+    if kind and english.endswith(" language"):
+        english = f"{english.removesuffix(' language')} {kind}"
+    return (english, None) if name_stem(title) == name_stem(wiki_title) else (None, english)
+
+
+def decode_section(fragment: str) -> str:
+    # Older links use MediaWiki's dot encoding (.D0.95), newer ones percent encoding
+    dotted = re.sub(r"\.([0-9A-F]{2})", r"%\1", fragment)
+    return unquote(dotted).replace("_", " ")
+
+
+def parse_wiki(href: str):
+    """Language and title of the article shown on the card, and the address its link opens."""
+    if not href or not href.startswith(("http://", "https://")):
+        return None, None, None
     parsed = urlparse(href)
-    if parsed.netloc in ("ru.wikipedia.org", "en.wikipedia.org") and parsed.path.startswith("/wiki/"):
-        lang = parsed.netloc.split(".")[0]
-        title = unquote(parsed.path[len("/wiki/"):]).replace("_", " ")
-        return lang, title
-    return None, None
+    if parsed.netloc not in ("ru.wikipedia.org", "en.wikipedia.org") or not parsed.path.startswith("/wiki/"):
+        return None, None, href
+    lang = parsed.netloc.split(".")[0]
+    linked = unquote(parsed.path[len("/wiki/"):]).replace("_", " ")
+    if parsed.fragment:
+        title = SECTION_ARTICLES.get(decode_section(parsed.fragment))
+        if title is None:
+            return lang, None, href  # the section itself is about the branch
+    else:
+        title = ARTICLE_FIXES.get(linked, linked)
+        if title is None:
+            return None, None, None
+    if title == linked:
+        return lang, title, href
+    return lang, title, f"https://{lang}.wikipedia.org/wiki/{quote(title.replace(' ', '_'), safe='(),')}"
+
 
 def clean_display_title(raw: str) -> str:
     return re.sub(r"\s+", " ", raw.replace("\r\n", " ").replace("\n", " ")).strip()
@@ -371,7 +500,7 @@ def main():
         raw_title = (el.findtext(f"{NS}title") or "").strip()
         title = clean_display_title(raw_title)
         href = el.attrib.get(XLINK_HREF, "")
-        wiki_lang, wiki_title = parse_wiki(href)
+        wiki_lang, wiki_title, wiki_url = parse_wiki(href)
         note = (el.findtext(f"{NS}notes/{NS}plain") or "").strip()
         markers = [m.attrib.get("marker-id", "") for m in el.findall(f"{NS}marker-refs/{NS}marker-ref")]
         style_tag = STYLE_LABELS.get(el.attrib.get("style-id", ""), None)
@@ -419,9 +548,10 @@ def main():
             "extinctDescendants": extinct_desc,
             "endangeredDescendants": endangered_desc,
             "note": note,
-            "wikiUrl": href,
+            "wikiUrl": wiki_url,
             "wikiLang": wiki_lang,
             "wikiTitle": wiki_title,
+            **{key: value for key, value in zip(("titleEn", "wikiEn"), english_names(title, wiki_lang, wiki_title)) if value},
             "style": style_tag,
             "markers": markers,
         }
@@ -429,83 +559,47 @@ def main():
 
     root_id, _, _, _ = walk(root_topic)
 
-    # Bottom-up L1 speaker aggregation (avoids double-counting Semitic parallels & sub-dialects)
+    # Bottom-up L1 speaker aggregation (avoids double-counting Semitic parallels & sub-dialects).
+    # Only figures from DIRECT_SPEAKERS count. speakersKind says what speakersTotal is:
+    #   direct      a figure given for this node
+    #   aggregated  the sum of the figures below it
+    #   subdialect  no figure of its own: the speakers are counted in a parent node
+    #   unknown     no figure at all; the atlas says so instead of showing a number
+    #   extinct     no speakers
     def aggregate_speakers(tid, ancestor_has_direct=False):
         n = nodes[tid]
+        n["speakers"] = 0
+        n["speakersTotal"] = 0
         if n["status"] == "extinct":
-            n["speakers"] = 0
-            n["speakersTotal"] = 0
             n["speakersKind"] = "extinct"
             for cid in n["children"]:
                 aggregate_speakers(cid, True)
             return 0
 
-        direct = DIRECT_SPEAKERS.get(tid)
-        if n["isLeaf"]:
-            if direct is not None:
-                n["speakers"] = direct
-                n["speakersTotal"] = direct
-                n["speakersKind"] = "extinct" if direct == 0 else "direct"
-                return direct
-            if n["status"] == "endangered":
-                val = 0 if ancestor_has_direct else DEFAULT_ENDANGERED_LEAF_SPEAKERS
-                n["speakers"] = val
-                n["speakersTotal"] = DEFAULT_ENDANGERED_LEAF_SPEAKERS
-                n["speakersKind"] = "estimated"
-                return val
-            if ancestor_has_direct:
-                n["speakers"] = 0
-                n["speakersTotal"] = 0
-                n["speakersKind"] = "subdialect"
-                return 0
-            n["speakers"] = DEFAULT_LIVING_LEAF_SPEAKERS
-            n["speakersTotal"] = DEFAULT_LIVING_LEAF_SPEAKERS
-            n["speakersKind"] = "estimated"
-            return DEFAULT_LIVING_LEAF_SPEAKERS
-
-        child_ancestor_direct = ancestor_has_direct or (direct is not None)
+        direct = DIRECT_SPEAKERS.get(tid) or None
         total = 0
+        parallel = 0
         for cid in n["children"]:
-            c_val = aggregate_speakers(cid, child_ancestor_direct)
+            c_val = aggregate_speakers(cid, ancestor_has_direct or direct is not None)
             if tid == SEMITIC_ROOT_ID and cid in SEMITIC_PARALLEL_EXCLUDE:
-                continue
-            total += c_val
+                parallel += c_val
+            else:
+                total += c_val
+        # Both Semitic classifications hold the same languages: take the fuller count, never their sum
+        total = max(total, parallel)
 
         if direct is not None:
-            final_val = max(direct, total)
             n["speakers"] = direct
-            n["speakersTotal"] = final_val
-            n["speakersKind"] = "extinct" if final_val == 0 else "direct"
-            return final_val
+            n["speakersTotal"] = max(direct, total)
+            n["speakersKind"] = "direct"
+        elif total > 0:
+            n["speakersTotal"] = total
+            n["speakersKind"] = "aggregated"
+        else:
+            n["speakersKind"] = "subdialect" if ancestor_has_direct else "unknown"
+        return n["speakersTotal"]
 
-        n["speakers"] = 0
-        n["speakersTotal"] = total
-        n["speakersKind"] = "extinct" if total == 0 else "aggregated"
-        return total
-
-    aggregate_speakers(root_id, False)
-
-    # Top-down visual share for unattributed living sub-dialects under a direct-counted parent
-    # (gives smooth visual tapering without altering already-aggregated parent totals)
-    def distribute_subdialects(tid, inherited_budget=0):
-        n = nodes[tid]
-        if n["status"] == "extinct":
-            return
-        budget = n["speakersTotal"] if n["speakersTotal"] > 0 else inherited_budget
-        if n["speakersKind"] == "subdialect" and budget > 0:
-            n["speakersTotal"] = budget
-        if not n["children"]:
-            return
-        living_unattributed = [
-            cid for cid in n["children"]
-            if nodes[cid]["status"] != "extinct" and nodes[cid]["speakersTotal"] == 0
-        ]
-        share = max(25_000, budget // max(1, len(living_unattributed))) if living_unattributed and budget > 0 else 0
-        for cid in n["children"]:
-            child_budget = share if cid in living_unattributed else 0
-            distribute_subdialects(cid, child_budget)
-
-    distribute_subdialects(root_id, 0)
+    aggregate_speakers(root_id)
 
     relationships = []
     for r in sheet.findall(f"{NS}relationships/{NS}relationship"):

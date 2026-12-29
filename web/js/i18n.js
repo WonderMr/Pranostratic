@@ -23,7 +23,7 @@ export const MAP_UI_LANGUAGES = [
   { code: 'ga', native: 'Gaeilge', label: 'Ирландский', familyKey: 'indoeuropean', dir: 'ltr', nodeId: '80lsig4grg4lu9r7to2lnu1jap' },
 
   // Afroasiatic
-  { code: 'ar', native: 'العربية', label: 'Арабский', familyKey: 'afroasiatic', dir: 'rtl', nodeId: '0mfqlrme4i4d85i5dfr849oc2m' },
+  { code: 'ar', native: 'العربية', label: 'Арабский', familyKey: 'afroasiatic', dir: 'rtl', nodeId: '37a6cmnvdlcnf73752s185sdmr' },
   { code: 'he', native: 'עברית', label: 'Иврит', familyKey: 'afroasiatic', dir: 'rtl', nodeId: '5rgekdch2dvghrciar9akasbrn' },
   { code: 'am', native: 'አማርኛ', label: 'Амхарский', familyKey: 'afroasiatic', dir: 'ltr', nodeId: '1r07t3f7nr056vk2n3vdkm3u9f' },
   { code: 'ha', native: 'Hausa', label: 'Хауса', familyKey: 'afroasiatic', dir: 'ltr', nodeId: '52msbfhjsg5tuptujp8ih7hovn' },
@@ -77,7 +77,7 @@ export const BCP47_NODE_MAP = {
   fa: '6sqoigbg25jumjd98265ag5pl3',
   cy: 'u2od8nq7jnhrfdf6ebvpnnt5uc',
   ga: '80lsig4grg4lu9r7to2lnu1jap',
-  ar: '0mfqlrme4i4d85i5dfr849oc2m',
+  ar: '37a6cmnvdlcnf73752s185sdmr',
   he: '5rgekdch2dvghrciar9akasbrn',
   iw: '5rgekdch2dvghrciar9akasbrn',
   am: '1r07t3f7nr056vk2n3vdkm3u9f',
@@ -280,14 +280,14 @@ const RU = {
   heroEyebrow: 'Интерактивный генеалогический атлас · Ностратическая гипотеза',
   heroTitle: 'Веер происхождения языков',
   heroSubtitle: 'От Праностратического корня до 1 549 ветвей, наречий и архивных памятников',
-  heroLead: 'Исследуйте живые и вымершие языки Евразии, Африки и Арктики на интерактивном радиальном веере. Переключайтесь между языками самой карты, открывайте описания и статьи Википедии для каждого узла и путешествуйте по Залу архивных языков †.',
+  heroLead: 'Исследуйте живые и вымершие языки Евразии, Африки и Арктики на интерактивном радиальном веере. Переключайтесь между языками самой карты, открывайте карточку каждого узла и статьи Википедии (у 895 узлов) и путешествуйте по Залу архивных языков †.',
   ctaExploreFan: 'Открыть веер языков',
   ctaArchival: 'Архивные языки',
   ctaChooseLang: 'Языки карты (34 + архив)',
   statNodes: 'узлов на карте',
   statLiving: 'живых ветвей и идиомов',
-  statArchival: 'архивных языков †',
-  statLinks: 'проверенных ссылок',
+  statArchival: 'архивных узлов †',
+  statLinks: 'узла со статьёй Википедии',
   hypothesisTag: 'Научное примечание',
   hypothesisText: 'Ностратическая и алтайская макросемьи — дискуссионные гипотезы макрокомпаративистики (В. М. Иллич-Свитыч, А. Б. Долгопольский, С. А. Старостин), а не общепринятый консенсус. Карта отражает одну из генеалогических реконструкций; спорные узлы помечены знаком «?», вымершие — «†».',
   scrollCue: 'Листайте вниз',
@@ -334,7 +334,7 @@ const RU = {
   archivalSearchPlaceholder: 'Поиск: хеттский, санскрит, готский, аккадский…',
   archivalOnlyLeaves: 'Только отдельные языки и диалекты (без групп)',
   showMore: 'Показать ещё',
-  footerNote: 'Интерактивная визуализация построена напрямую из валидированной карты origin.of.languages.xmind (1 549 узлов, 797 проверенных статей Википедии).',
+  footerNote: 'Интерактивная визуализация построена напрямую из валидированной карты origin.of.languages.xmind (1 549 узлов, у 895 есть ссылка на Википедию).',
   backToTop: 'Наверх ↑',
   langModalTitle: 'Языки карты',
   langModalSub: 'Выберите живой язык для интерфейса и описаний Википедии — или перейдите в раздел «Архивные языки †» для древних и вымерших языков.',
@@ -357,6 +357,46 @@ const RU = {
   archivalGatewayDesc: 'Вымершие языки (древнеегипетский, аккадский, хеттский, тохарские, готский, прусский, сиреникский и др.) не используются как языки современного интерфейса, но каждый из 284 архивных узлов доступен с описанием, родословной и ссылками в Зале архивных языков.',
   archivalGatewayBtn: 'Перейти в Зал архивных языков †',
   allFamiliesTab: 'Все семьи',
+  speakersNoData: 'нет данных',
+  rootLabel: 'Корень карты',
+  searchEmpty: 'Ничего не найдено',
+  atlasEntry: 'Справка атласа',
+  semiticTraditional: 'Семитская: традиционная',
+  semiticHetzron: 'Семитская: Хецрон–Хунергард',
+  originalWikiLink: 'Статья, указанная на карте (RU)',
+  glottologLink: 'Glottolog: поиск в классификации',
+  enWikiLink: 'English Wikipedia: поиск',
+  ruWikiLink: 'Русская Википедия: поиск',
+  listTruncated: 'Показаны {shown} из {total}. Уточните запрос.',
+  skipToMap: 'К карте языков',
+  pageTitle: 'PRANOSTRATIC — Интерактивный атлас и веер языков',
+  uiInEnglish: 'интерфейс на английском',
+  ariaHome: 'PRANOSTRATIC: наверх',
+  ariaNav: 'Разделы',
+  ariaTheme: 'Переключить тему',
+  ariaScroll: 'К семи семьям',
+  ariaViews: 'Режим отображения',
+  ariaFamilies: 'Быстрый переход к семье',
+  ariaStop: 'Остановить анимацию',
+  ariaLegend: 'Шкала толщины ветвей по числу носителей',
+  ariaCard: 'Карточка языка',
+  ariaCloseCard: 'Закрыть карточку',
+  ariaClose: 'Закрыть',
+  titleSearch: 'Поиск (/)',
+  titleTheme: 'Тёмная / пергаментная тема',
+  titleDepth: 'Глубина раскрытия карты: 1–14',
+  titleZoomOut: 'Отдалить (−)',
+  titleFit: 'Вписать в экран',
+  titleZoomIn: 'Приблизить (+)',
+  titleExpand: 'Раскрыть выбранную ветвь до всех конечных языков',
+  titleExpandAll: 'Раскрыть все 1 549 узлов карты',
+  titleMyLang: 'Показать язык вашего браузера',
+  titleWidth: 'Толщина ветвей по примерному числу носителей (L1). Ветви без данных тонкие.',
+  titleCounter: 'Раскрыть или свернуть все 1 549 узлов',
+  ariaSearch: 'Поиск по карте',
+  ariaArchivalSearch: 'Поиск по архивным языкам',
+  ariaAllSearch: 'Поиск по всем узлам',
+  mapAriaLabel: 'Карта языков. С клавиатуры и экранного диктора то же дерево доступно в режиме «Колонки». Стрелки: к предку, потомку и соседям, Enter: раскрыть ветвь',
 };
 
 const EN = {
@@ -368,14 +408,14 @@ const EN = {
   heroEyebrow: 'Interactive Genealogical Atlas · Nostratic Hypothesis',
   heroTitle: 'The Fan of Language Origins',
   heroSubtitle: 'From the Pra-Nostratic root to 1,549 branches, dialects, and archival tongues',
-  heroLead: 'Explore living and extinct languages of Eurasia, Africa, and the Arctic on an interactive radial fan. Switch between languages represented on the map, inspect rich Wikipedia-enriched descriptions for every node, and walk through the Hall of Archival Languages †.',
+  heroLead: 'Explore living and extinct languages of Eurasia, Africa, and the Arctic on an interactive radial fan. Switch between languages represented on the map, open a card for every node and Wikipedia articles for 895 of them, and walk through the Hall of Archival Languages †.',
   ctaExploreFan: 'Open Language Fan',
   ctaArchival: 'Archival Languages',
   ctaChooseLang: 'Map Languages (34 + Archive)',
   statNodes: 'mapped nodes',
   statLiving: 'living branches & idioms',
-  statArchival: 'archival languages †',
-  statLinks: 'verified links',
+  statArchival: 'archival nodes †',
+  statLinks: 'nodes with a Wikipedia article',
   hypothesisTag: 'Scholarly Note',
   hypothesisText: 'The Nostratic and Altaic macrofamilies are contested comparative-linguistics hypotheses (Illich-Svitych, Dolgopolsky, Starostin), not mainstream consensus. This atlas reflects one genealogical reading; uncertain nodes carry “?”, extinct languages carry “†”.',
   scrollCue: 'Scroll to explore',
@@ -422,7 +462,7 @@ const EN = {
   archivalSearchPlaceholder: 'Search: Hittite, Sanskrit, Gothic, Akkadian…',
   archivalOnlyLeaves: 'Individual languages & dialects only',
   showMore: 'Show more',
-  footerNote: 'Interactive atlas compiled directly from the validated origin.of.languages.xmind map (1,549 nodes, 797 verified Wikipedia articles).',
+  footerNote: 'Interactive atlas compiled directly from the validated origin.of.languages.xmind map (1,549 nodes, 895 of them linked to Wikipedia).',
   backToTop: 'Back to top ↑',
   langModalTitle: 'Languages of the Map',
   langModalSub: 'Pick a living language for the interface and Wikipedia summaries — or open Archival Languages † for extinct and historical tongues.',
@@ -445,6 +485,53 @@ const EN = {
   archivalGatewayDesc: 'Extinct languages (Old Egyptian, Akkadian, Hittite, Tocharian, Gothic, Old Prussian, Sirenik, etc.) are not modern UI locales, yet every single one of the 284 archival nodes has its own card, lineage, and links in the Archival Hall.',
   archivalGatewayBtn: 'Open Archival Languages Hall †',
   allFamiliesTab: 'All families',
+  speakersNoData: 'no data',
+  rootLabel: 'Map root',
+  searchEmpty: 'Nothing found',
+  atlasEntry: 'Atlas entry',
+  semiticTraditional: 'Semitic: traditional',
+  semiticHetzron: 'Semitic: Hetzron–Huehnergard',
+  originalWikiLink: 'Article given on the map (RU)',
+  glottologLink: 'Glottolog: search the classification',
+  enWikiLink: 'English Wikipedia: search',
+  ruWikiLink: 'Russian Wikipedia: search',
+  listTruncated: 'Showing {shown} of {total}. Refine the search.',
+  skipToMap: 'Skip to the map',
+  pageTitle: 'PRANOSTRATIC — Interactive atlas and fan of languages',
+  uiInEnglish: 'interface in English',
+  ariaHome: 'PRANOSTRATIC: back to top',
+  ariaNav: 'Sections',
+  ariaTheme: 'Switch theme',
+  ariaScroll: 'To the seven families',
+  ariaViews: 'View',
+  ariaFamilies: 'Jump to a family',
+  ariaStop: 'Stop the animation',
+  ariaLegend: 'Branch width by number of speakers',
+  ariaCard: 'Language card',
+  ariaCloseCard: 'Close the card',
+  ariaClose: 'Close',
+  titleSearch: 'Search (/)',
+  titleTheme: 'Dark / parchment theme',
+  titleDepth: 'How many levels are open: 1–14',
+  titleZoomOut: 'Zoom out (−)',
+  titleFit: 'Fit to screen',
+  titleZoomIn: 'Zoom in (+)',
+  titleExpand: 'Open the selected branch down to its last languages',
+  titleExpandAll: 'Open all 1,549 nodes of the map',
+  titleMyLang: 'Show the language of your browser',
+  titleWidth: 'Branch width by approximate number of L1 speakers. Branches without data are thin.',
+  titleCounter: 'Open or close all 1,549 nodes',
+  ariaSearch: 'Search the map',
+  ariaArchivalSearch: 'Search the archival languages',
+  ariaAllSearch: 'Search all nodes',
+  mapAriaLabel: 'Map of languages. For keyboard and screen reader the same tree is available in the Columns view. Arrow keys: parent, child and siblings; Enter: open the branch',
+  familySummary_afroasiatic: 'One of the oldest attested macrofamilies: the Egyptian, Semitic, Berber-Canarian, Chadic, Cushitic and Omotic branches. Classical Nostratic theory puts it in Western Nostratic; S. Starostin’s Borean hypothesis treats it as a sister macrofamily.',
+  familySummary_indoeuropean: 'The largest language family by number of speakers, with 10 main branches: from the ancient Anatolian and Tocharian to Aryan, Balto-Slavic, Germanic, Italic-Romance, Celtic, Greek-Armenian and Paleo-Balkan.',
+  familySummary_kartvelian: 'The South Caucasian family with a centuries-old written tradition: the archaic Svan branch and the Georgian-Zan branch (Georgian, Mingrelian, Laz).',
+  familySummary_altaic: 'A hypothetical, disputed macrofamily that joins the Turkic, Mongolic and Tungusic languages and, in its wider version, Japonic and Korean.',
+  familySummary_dravidian: 'An independent family of South Asia with a rich ancient literature (Tamil, Malayalam, Kannada, Telugu) and a northern enclave, Brahui, in Balochistan.',
+  familySummary_uralic: 'The Finno-Ugric and Samoyedic languages: from Hungarian, Finnish and Estonian to Sami, Permic, Mordvinic, Mari, Ob-Ugric and the Arctic Samoyedic languages.',
+  familySummary_eskimo_aleut: 'A circumpolar family: the Aleut branch and the Eskimo branch (Yupik, the extinct Sirenik and the Inuit dialect continuum as far as Greenland).',
 };
 
 // Focused translations for major world languages across all 7 families (falls back smoothly to EN)
@@ -601,6 +688,10 @@ export function getLangMeta(code) {
   return MAP_UI_LANGUAGES.find(l => l.code === code) || MAP_UI_LANGUAGES[0];
 }
 
+export function hasOwnStrings(langCode) {
+  return langCode === 'ru' || langCode === 'en' || Boolean(LOCALE_OVERRIDES[langCode]);
+}
+
 export function t(langCode, key) {
   if (langCode === 'ru') return RU[key] ?? EN[key] ?? key;
   const custom = LOCALE_OVERRIDES[langCode];
@@ -610,7 +701,8 @@ export function t(langCode, key) {
 
 export function applyTranslations(langCode) {
   const meta = getLangMeta(langCode);
-  document.documentElement.lang = meta.code;
+  // Twelve interface languages have no strings of their own yet: their page text is English
+  document.documentElement.lang = hasOwnStrings(langCode) ? meta.code : 'en';
   document.documentElement.dir = meta.dir;
 
   document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -621,4 +713,10 @@ export function applyTranslations(langCode) {
     const k = el.getAttribute('data-i18n-placeholder');
     el.setAttribute('placeholder', t(langCode, k));
   });
+  for (const [attr, target] of [['data-i18n-aria', 'aria-label'], ['data-i18n-title', 'title']]) {
+    document.querySelectorAll(`[${attr}]`).forEach(el => {
+      el.setAttribute(target, t(langCode, el.getAttribute(attr)));
+    });
+  }
+  document.title = t(langCode, 'pageTitle');
 }
