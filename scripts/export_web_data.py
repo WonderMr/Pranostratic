@@ -460,6 +460,8 @@ COUNTED_IN_SIBLING = {
     "glottolog000000000suda1237",  # южносуданский арабский пиджин / джуба-арабский: the 360M of Arabic cover it; a sum of a few dialects would understate the groups in between
     "glottolog000000000dhof1235",  # дофарский диалект: the 360M of Arabic cover it; a sum of a few dialects would understate the groups in between
     "glottolog000000000jude1266",  # еврейско-иракский диалект: the 360M of Arabic cover it; a sum of a few dialects would understate the groups in between
+    "0fclk00ff7kbpckd07f4oj9j0r",  # мальтийский язык (Traditional): with the dialects left out it would stand alone in the sums of the Arabic groups; the Semitic total counts it on the Hetzron side
+    "0mfqlrme4i4d85i5dfr849oc2m",  # арабский литературный язык (Traditional): same
     "glottolog000000000tawa1286",  # тауллеммет: the figure of the Tuareg group above covers it
     "glottolog000000000patt1247",  # Паттапу: the Indian census does not list it, so its speakers are returned under Tamil or Telugu
 }
