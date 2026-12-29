@@ -982,6 +982,10 @@ def main():
         for key in ("total", "archival"):
             if str(counts[key]) not in text:
                 print(f"WARNING: web/{name} does not mention the current number of nodes ({key}: {counts[key]})")
+        for number, line in enumerate(text.split("\n"), 1):
+            stated = set(re.findall(r"\b\d{4}\b", line)) - {str(counts["total"])}
+            if re.search(r"Wikipedia|Википеди", line) and stated and str(counts["withWiki"]) not in stated:
+                print(f"WARNING: web/{name}:{number} states another number of Wikipedia articles (withWiki: {counts['withWiki']})")
 
     size_kb = os.path.getsize(OUT_PATH) / 1024
     print(f"Exported {OUT_PATH} ({size_kb:.1f} KB)")

@@ -381,7 +381,7 @@ const EN = {
   heroEyebrow: 'Interactive Genealogical Atlas · Nostratic Hypothesis',
   heroTitle: 'The Fan of Language Origins',
   heroSubtitle: 'From the Pra-Nostratic root to 1,781 branches, dialects, and archival tongues',
-  heroLead: 'Explore living and extinct languages of Eurasia, Africa, and the Arctic on an interactive radial fan. Find your language on the map, open a card for every node and Wikipedia articles for 1,062 of them, and walk through the Hall of Archival Languages †.',
+  heroLead: 'Explore living and extinct languages of Eurasia, Africa, and the Arctic on an interactive radial fan. Find your language on the map, open a card for every node and Wikipedia articles for 1,066 of them, and walk through the Hall of Archival Languages †.',
   ctaExploreFan: 'Open Language Fan',
   ctaArchival: 'Archival Languages',
   ctaChooseLang: 'Find a language on the map',
