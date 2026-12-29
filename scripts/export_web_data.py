@@ -172,7 +172,7 @@ DIRECT_SPEAKERS = {
     "244vcjfei37pkthkfsa1ri5fna": 1_040_000,  # Кохистани: Pakistan census 2023, table 11 ("Kohistani", may include neighbouring languages)
 
     # --- INDO-EUROPEAN: Iranian ---
-    "6sqoigbg25jumjd98265ag5pl3": 91_200_000,   # Персидский язык: Ethnologue 28 via Wikipedia, 2023-2024; Iranian Persian 65.4M, Dari 15.2M and Tajik 10.5M together
+    "6sqoigbg25jumjd98265ag5pl3": 93_200_000,   # Персидский язык: Ethnologue 28 via Wikipedia, 2023-2024; Iranian Persian 65.4M, Dari 15.2M and Tajik 10.5M, plus Aimaq 1.89M and Judeo-Tajik 0.12M, which that figure leaves out
     "3hghvlltpl1focsvi38ghc3n4c": 15_200_000,   # Дари: Ethnologue 28 via Wikipedia, 2024
     "6ra8os6qp6b4c65713ou18d3iq": 10_500_000,   # Таджикский язык: Ethnologue 28 via Wikipedia, 2022-2023
     "00udbth31cv0snrbcgrlu3tv1m": 45_000_000,   # Пушту
@@ -373,7 +373,7 @@ DIRECT_SPEAKERS = {
     # Creole languages
     "glottolog000000000hait1244": 13_200_000,  # Гаитянский креольский язык: Ethnologue 27 via Wikipedia, 2020
     "glottolog000000000mori1278": 1_110_000,  # Маврикийский креольский язык: Mauritius census 2022: 90.0% of 1,235,260 people speak only Creole at home
-    "glottolog000000000reun1238": 560_000,  # Реюньонский креольский язык: Ethnologue 18 via Wikipedia, 1987; a lower bound
+    "glottolog000000000reun1238": 560_000,  # Реюньонский креольский язык: Ethnologue 18 via Wikipedia, 1987
     "glottolog000000000sese1246": 100_000,  # Сейшельский креольский язык: APiCS 2013, "ca. 100,000" with the diaspora, virtually all native
     "glottolog000000000nige1257": 4_650_000,  # Нигерийский пиджин / нигерийский креольский язык: Ethnologue 26 via Wikipedia, 2020; native speakers only
     "glottolog000000000jama1262": 3_200_000,  # Ямайский креольский язык: Ethnologue 18 via Wikipedia, 2000-2001
