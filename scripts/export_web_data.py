@@ -265,7 +265,8 @@ DIRECT_SPEAKERS = {
     "9p87tjv5j929ncc6m505110stf": 35_000_000,   # амхарский (Hetzron)
     "272c4h9u82cstjp3cr1vskga2l": 9_500_000,    # тигринья (Traditional)
     "27ead2nasqrgkco07dk3n3t3n3": 9_500_000,    # тигринья (Hetzron)
-    "3obb7u0sne011dkvpst5agoou2": 500_000,      # северо-восточные новоарамейские
+    "3obb7u0sne011dkvpst5agoou2": 500_000,      # северо-восточные новоарамейские (Traditional)
+    "4d8m5efmugrh071cdkrsqbhnar": 500_000,      # новоарамейские языки (Hetzron)
     "6e25eg9scm5eif1v9q9omc41s8": 1_000_000,  # тигре (Traditional): Ethnologue 28 via Wikipedia, 2022-2024
     "rftp867ml63ur3gs0nm9tqvndr": 1_000_000,  # тигре (Hetzron): Ethnologue 28 via Wikipedia, 2022-2024
     "5260ork33gaus9tfak9563gm0r": 881_000,  # селти (Traditional): Ethiopia census 2007 in Ethnologue 27 via Wikipedia
@@ -821,7 +822,8 @@ def main():
                 continue
             else:
                 total += c_val
-        # Both Semitic classifications hold the same languages: take the fuller count, never their sum
+        # Both Semitic classifications hold the same languages: take the fuller count, never their sum.
+        # Only the fuller side counts, so a figure given on one side needs its counterpart on the other.
         total = max(total, parallel)
 
         if direct is not None:
