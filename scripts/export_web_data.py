@@ -168,7 +168,7 @@ DIRECT_SPEAKERS = {
     "mb8s3l0o5pioac5pfjg9upo92g": 2_480_000,  # Гархвали: India census 2011 via Wikipedia
     "3qacqp5o60tififd95k1vsgh33": 2_080_000,  # Кумаони: India census 2011 via Wikipedia
     "b3021nq9aipj9qce31e3090ver": 1_120_000,  # Кангри: India census 2011 via Wikipedia
-    "156203jtve241d6o7humg8fp9u": 1_100_000,  # Шина: Ethnologue 22 via Wikipedia, 2018
+    "156203jtve241d6o7humg8fp9u": 1_100_000,  # Шина: Ethnologue via Wikipedia, 2018; the article names no edition
     "244vcjfei37pkthkfsa1ri5fna": 1_040_000,  # Кохистани: Pakistan census 2023, table 11 ("Kohistani", may include neighbouring languages)
 
     # --- INDO-EUROPEAN: Iranian ---
@@ -269,7 +269,7 @@ DIRECT_SPEAKERS = {
     "6e25eg9scm5eif1v9q9omc41s8": 1_000_000,  # тигре (Traditional): Ethnologue 28 via Wikipedia, 2022-2024
     "rftp867ml63ur3gs0nm9tqvndr": 1_000_000,  # тигре (Hetzron): Ethnologue 28 via Wikipedia, 2022-2024
     "5260ork33gaus9tfak9563gm0r": 881_000,  # селти (Traditional): Ethiopia census 2007 in Ethnologue 27 via Wikipedia
-    "1t709u81si6dvdsruphslmf02a": 3_600_000,  # харари, аргобба, гураге (Hetzron): sum of Sebat Bet Gurage 2.47M (2022), Silt'e 0.88M (2007), Soddo 0.26M (1994), Harari 0.03M (2007), Ethnologue via Wikipedia
+    "1t709u81si6dvdsruphslmf02a": 3_700_000,  # харари, аргобба, гураге (Hetzron): sum of Sebat Bet Gurage 2.47M (2022), Silt'e 0.88M (2007), Soddo 0.26M (1994), Harari 0.03M (2007), Argobba 0.04M (2007), Ethnologue via Wikipedia
 
     # --- AFROASIATIC: Chadic, Cushitic, Berber, Omotic ---
     "52msbfhjsg5tuptujp8ih7hovn": 54_000_000,   # хауса
