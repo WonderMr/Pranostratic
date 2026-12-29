@@ -12,4 +12,4 @@ The repository holds `origin.of.languages.xmind`, a tree of 1,549 nodes from the
 ## Data
 
 - [origin.of.languages.xmind](https://github.com/WonderMr/Pranostratic/blob/master/origin.of.languages.xmind): the mind map (ZIP archive; the tree is in `content.xml`)
-- [web/data/tree.json](https://github.com/WonderMr/Pranostratic/blob/master/web/data/tree.json): the same tree as JSON with 228 more nodes, Wikipedia links, Glottolog 5.4 codes (CC BY 4.0) and rough speaker numbers
+- [web/data/tree.json](https://github.com/WonderMr/Pranostratic/blob/master/web/data/tree.json): the same tree as JSON with 232 more nodes, Wikipedia links, Glottolog 5.4 codes (CC BY 4.0) and rough speaker numbers

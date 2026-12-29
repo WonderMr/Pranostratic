@@ -580,11 +580,9 @@ REVIVED_OR_LITURGICAL = {
 ALSO_LANGUAGES = {
     "17alb2sjeq1aj4skooh70nvk6v",  # камбата
     "3d1h64psa4efq8bj4a0tnc7p83",  # оромо
-    "5rgekdch2dvghrciar9akasbrn",  # современный иврит
     "7b1p4srauqd1jpaivmavsulp9r",  # новомандейский язык
     "37a6cmnvdlcnf73752s185sdmr",  # арабский
     "2mkfquts3pbrdiqit2ogro8t53",  # Хиндко
-    "19pmbjl1ndpri4ob8b91167i46",  # Западный панджаби
     "rr6rkuqt23viih9n7vilqoram1",  # Раджастхани
     "9bsgbjidog5rkubg415ld3rd6a",  # Цыганский (ромский) язык
     "1bs92qfp1s4tu2jajg3e7n6p8i",  # Осетинский язык
@@ -602,6 +600,7 @@ ALSO_LANGUAGES = {
     "k3hc5l342j29srb1u39ddnhtup",  # Швейцарский немецкий
     "8luq5c32b018i8466svo897olo",  # Идиш
     "75mii80t69sds700it0m69ic9o",  # Норвежский язык (букмол)
+    "hekb21d8np639lhdj8h4learc4",  # Норвежский язык (нюнорск / западнонорвежские)
     "7pp2ug6d7s6o4h7e6u3o91httc",  # Сардинский язык
     "tmpu899048mr0922sf0b9m664b",  # Эмилиано-романьольский язык
     "jc0s8euujt1e7r2gc77aamq5c4",  # Лотарингский язык
@@ -615,6 +614,7 @@ ALSO_LANGUAGES = {
     "3o68ivkhptdlo4jrl0f8l2mn4m",  # сакисимский язык, о-ва Сакисима
     "e60cd0862oimdom208oj3tc2pv",  # хатидзёский язык / диалект Хатидзё
     "duli1gguk69v772cf72e7ej3s5",  # Гонди
+    "th752qudlcpca50d0m0334amfo",  # Малто
     "5de0tok3kv95ukh3vvrhn5s665",  # Ненецкий язык
     "e4dsi8tfrvus2ar6v9tle7jh0o",  # Энецкий язык
     "uoqeos96m5lb8cvt47ddju8h25",  # Хантыйский язык
@@ -645,7 +645,7 @@ NAMES_EN = {
 }
 
 # Articles whose English counterpart has a broader or different subject
-NOT_A_NAME = {"Ирула", "Кхо"}
+NOT_A_NAME = {"Ирула", "Кхо", "Ассирийский новоарамейский язык"}
 
 
 GROUP_KINDS = (("подветвь", "sub-branch"), ("ветвь", "branch"), ("подгруппа", "subgroup"), ("группа", "group"))
