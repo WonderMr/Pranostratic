@@ -5,6 +5,8 @@
 
 Codes, places on the map and Russian titles in the file are chosen by hand and stay as they are. The script reports
 the codes that the edition no longer has: find their successors on glottolog.org and correct the file.
+Where the status of a node's own code does not describe the node, "statusFrom" names the code whose status does, or is
+null if there is none: Glottolog keeps the status of Tofa at kara1462, a unit that also holds Soyot and Dukha.
 Then run export_web_data.py. Data: Glottolog, CC BY 4.0, https://glottolog.org.
 """
 import csv
@@ -53,8 +55,9 @@ def main():
             continue
         record["name"] = names[code]
         record.pop("status", None)
-        if code in statuses:
-            record["status"] = statuses[code]
+        status = statuses.get(record.get("statusFrom", code))
+        if status:
+            record["status"] = status
     data["edition"] = edition
     write(data)
     print(f"Glottolog {edition}: {len(data['nodes'])} nodes of the map, {len(data['added'])} added, {len(data['notOnMap'])} not on the map")

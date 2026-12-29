@@ -17,7 +17,8 @@ Node labels are in Russian; extinct languages are marked with `†` and uncertai
   as a living language (`mark_living_languages()`, `ALSO_LANGUAGES`).
 - `scripts/glottolog.json`: Glottolog 5.4 codes and statuses of the map's nodes (`nodes`), languages that
   the exporter adds to the tree (`added`) and those left out (`notOnMap`). Codes, parents and Russian
-  titles are edited by hand; `scripts/update_glottolog.py <edition>` refreshes names and statuses.
+  titles are edited by hand; `scripts/update_glottolog.py <edition>` refreshes names and statuses. If the status
+  of a node's own code does not describe the node, `statusFrom` names the code whose status does, or is `null`.
 - `scripts/fetch_wiki_titles.py`: updates `scripts/wiki_titles_en.json`, the English node names.
 - `web/`: static site (ES modules, no dependencies). `js/fan-renderer.js` draws the map, `js/app.js`
   holds the page logic, `js/i18n.js` the interface strings, `js/wiki-enricher.js` the Wikipedia cards.
