@@ -58,7 +58,7 @@
 - `unzip -p origin.of.languages.xmind content.xml`: read the tree without XMind.
 
 ### Architecture Patterns
-Data flows one way: XMind map + `glottolog.json` → `export_web_data.py` → `tree.json` → browser. `apply_glottolog()` (`scripts/export_web_data.py:551`) edits the topic tree in memory before `walk()` flattens it: it marks extinct languages with `†` and inserts the added topics; the map file stays untouched. `aggregate_speakers()` sums `DIRECT_SPEAKERS` bottom-up and labels each total in `speakersKind`: `direct` (210 nodes), `aggregated` (209), `subdialect` (299), `unknown` (740), `extinct` (319). `SEMITIC_PARALLEL_EXCLUDE` keeps the two parallel Semitic classifications from being counted twice; `COUNTED_IN_SIBLING` (`:375`) lists five nodes whose figure is left out of the parent's sum, because a neighbour covers the same people.
+Data flows one way: XMind map + `glottolog.json` → `export_web_data.py` → `tree.json` → browser. `apply_glottolog()` (`scripts/export_web_data.py:664`) edits the topic tree in memory before `walk()` flattens it: it marks extinct languages with `†` and inserts the added topics; the map file stays untouched. `aggregate_speakers()` sums `DIRECT_SPEAKERS` bottom-up and labels each total in `speakersKind`: `direct` (268 nodes), `aggregated` (213), `subdialect` (279), `unknown` (698), `extinct` (319). `SEMITIC_PARALLEL_EXCLUDE` keeps the two parallel Semitic classifications from being counted twice; `COUNTED_IN_SIBLING` (`:442`) lists 21 nodes whose figure is left out of the parent's sum, because a neighbour covers the same people.
 
 Article links are corrected during export. `SECTION_ARTICLES` replaces a link to a section of an overview article with the branch's own article; `ARTICLE_FIXES` repairs links to disambiguation pages or other subjects and drops those without a right target. `parse_wiki()` returns language, title and address together, so the card text and the link agree. 1,062 nodes have an article, 1,302 have a Glottolog code.
 
@@ -77,7 +77,7 @@ No automated tests exist in the repository. Check changes in a browser: entry an
 - **`fitToView()` cancels a running camera move**: call it before focusing a node, not after.
 - **Labels scale with zoom** through CSS variables set by `_applyLabelZoom()`; label size is part of the fitted bounds.
 - **The map is binary for Git**: diffs are unreadable, and embedded `Revisions/` make up most of the 0.8 MB file. Updating `content.xml` does not refresh the thumbnail.
-- **Speaker figures are rough estimates**: a comment names source and year for those read on 2026-12-29, older ones have no source. Languages added from Glottolog have none.
+- **Speaker figures are rough estimates**: a comment names source and year for those read on 2026-12-29, older ones have no source. Of the languages added from Glottolog 58 have a figure: 18 were read in a census or another open source, 40 come through Wikipedia, mostly from Ethnologue.
 - **Translated labels are unreviewed**: native speakers have not read those for sv, cy, ga, am, ha, kk, mn, te, kn, et.
 - **Scientific framing**: Nostratic and Altaic are disputed, and Glottolog accepts neither; texts must not present the tree as consensus.
 

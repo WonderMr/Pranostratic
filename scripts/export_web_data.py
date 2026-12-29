@@ -368,6 +368,73 @@ DIRECT_SPEAKERS = {
     "q3mp60mm252bcmtvvk9j00l8ob": 600,          # Инувиалуктун
     "f43cb4e4cbtba4qalm7b9v6g50": 150,          # Алеутский язык
     "f6r13dmkqi2d348mug9ghn2dki": 50,           # Науканский язык
+
+    # --- ADDED FROM GLOTTOLOG ---
+    # Creole languages
+    "glottolog000000000hait1244": 13_200_000,  # Гаитянский креольский язык: Ethnologue 27 via Wikipedia, 2020
+    "glottolog000000000mori1278": 1_110_000,  # Маврикийский креольский язык: Mauritius census 2022: 90.0% of 1,235,260 people speak only Creole at home
+    "glottolog000000000reun1238": 560_000,  # Реюньонский креольский язык: Ethnologue 18 via Wikipedia, 1987; a lower bound
+    "glottolog000000000sese1246": 100_000,  # Сейшельский креольский язык: APiCS 2013, "ca. 100,000" with the diaspora, virtually all native
+    "glottolog000000000nige1257": 4_650_000,  # Нигерийский пиджин / нигерийский креольский язык: Ethnologue 26 via Wikipedia, 2020; native speakers only
+    "glottolog000000000jama1262": 3_200_000,  # Ямайский креольский язык: Ethnologue 18 via Wikipedia, 2000-2001
+    "glottolog000000000krio1253": 856_000,  # Крио: Ethnologue 27 via Wikipedia, 2021; native speakers only
+    "glottolog000000000creo1235": 711_000,  # Гайанский креольский язык: Ethnologue 25 via Wikipedia; Guyana 643,000 (2021) and Suriname 68,000 (2018)
+    "glottolog000000000baja1265": 257_000,  # Баджанский язык: Ethnologue 25 via Wikipedia, 2018
+    "glottolog000000000baha1260": 250_000,  # Багамский креольский язык: APiCS 2013, "ca. 250,000", virtually all native
+    "glottolog000000000anti1245": 151_000,  # Восточнокарибский креольский язык: Ethnologue 18 via Wikipedia, 2001-2011
+    "glottolog000000000tokp1240": 126_000,  # Ток-писин: Ethnologue 25 via Wikipedia, 2004-2016; native speakers only
+    "glottolog000000000vinc1243": 108_000,  # Винсентский креольский язык: Ethnologue 24 via Wikipedia, 2016
+    "glottolog000000000piji1239": 102_000,  # Пиджин Соломоновых Островов / пиджин: Solomon Islands census 2019, first language learnt, people aged 5 and over
+    "glottolog000000000kabu1256": 871_000,  # Кабувердьяну: Ethnologue 19 via Wikipedia, 2017
+    "glottolog000000000uppe1455": 345_000,  # Гвинейский креольский язык: Ethnologue 27 via Wikipedia, 2013-2022; native speakers only
+    "glottolog000000000papi1253": 300_000,  # Папьяменто: APiCS 2013, "c. 300,000", virtually all native
+    "glottolog000000000chav1241": 406_000,  # Чабакано: Zamboanga variety, 2010, via Wikipedia
+    # Indo-Aryan
+    "glottolog000000000sylh1242": 10_000_000,  # Силхетский язык: Ethnologue 25 via Wikipedia, 2003-2017; Ethnologue counts it apart from Bengali, so the figure of Bengali most likely leaves it out
+    "glottolog000000000sadr1248": 5_110_000,  # Нагпури / садри: India census 2011, Sadan/Sadri 4,345,677 and Nagpuria 763,014
+    "glottolog000000000rohi1238": 3_510_000,  # Рохинджа: Ethnologue 29 via Wikipedia, 2017-2024
+    "glottolog000000000samb1325": 2_630_000,  # Самбалпури / косли: India census 2011
+    "glottolog000000000nima1243": 2_310_000,  # Нимади: India census 2011
+    "glottolog000000000halb1244": 765_000,  # Халби: India census 2011
+    "glottolog000000000chak1266": 712_000,  # Чакма: Bangladesh census 2022 via Wikipedia (483,299, ethnic Chakma) and India census 2011 (228,281)
+    "glottolog000000000doty1234": 495_000,  # Дотели: Nepal census 2021
+    "glottolog000000000kudm1238": 311_000,  # Кудмали: India census 2011, "Kurmali Thar"
+    "glottolog000000000sirm1239": 107_000,  # Сирмаури: India census 2011
+    "glottolog000000000bhil1253": 753_000,  # Бхилали: India census 2011
+    "glottolog000000000rath1242": 359_000,  # Ратви-барели: Ethnologue 25 via Wikipedia, 2011
+    "glottolog000000000kala1373": 142_000,  # Гаври: Sagar & Malone 2025 via Wikipedia
+    "glottolog000000000lamb1269": 4_860_000,  # Ламбади: India census 2011, Lamani/Lambadi 3,276,548 and Banjari 1,581,271
+    "glottolog000000000shek1243": 3_000_000,  # Шекхавати: Ethnologue 25 via Wikipedia, 2002
+    "glottolog000000000mewa1250": 1_950_000,  # Мевати: India census 2011 (856,643) and Pakistan census 2023, table 11 (1,094,219)
+    "glottolog000000000bagr1243": 1_890_000,  # Багри: India census 2011, Bagri 1,656,588 and Bagri Rajasthani 234,227
+    "glottolog000000000balk1252": 603_000,  # Балканские диалекты цыганского языка: Ethnologue 25 via Wikipedia, 2013; native speakers only
+    "glottolog000000000vlax1238": 538_000,  # Влашские диалекты цыганского языка: Ethnologue 19 via Wikipedia, 2002-2014
+    "glottolog000000000sint1235": 210_000,  # Синти: Ethnologue 19 via Wikipedia, 2000-2014
+    "glottolog000000000carp1235": 152_000,  # Карпатские диалекты цыганского языка: Ethnologue 18 via Wikipedia, 2001 and 2011; Czech Republic, Slovakia and Ukraine
+    # Iranian
+    "glottolog000000000aima1241": 1_890_000,  # Аймакский диалект: Ethnologue 25 via Wikipedia, 2017-2019
+    "glottolog000000000bukh1238": 118_000,  # Еврейско-таджикский диалект: Ethnologue 25 via Wikipedia, 2018-2019
+    # Germanic, Greek
+    "glottolog000000000riog1239": 1_225_000,  # Риограндский хунсрюкский диалект: Altenhofen & Morello 2018 in Schmitt 2024 (Contingentia 12.2); an estimate for Brazil
+    "glottolog000000000main1267": 4_910_000,  # Майнфранкские диалекты: Ethnologue 18 via Wikipedia, 2006
+    "glottolog000000000vlaa1240": 1_420_000,  # Западнофламандские диалекты: Ethnologue 18 via Wikipedia, 1998
+    "glottolog000000000gron1242": 262_000,  # Гронингенский диалект: survey of 2003 (Bloemhoff et al. 2013) in the Mercator wiki: 45.6% of 574,500 inhabitants of Groningen use it at home
+    "glottolog000000000cypr1249": 700_000,  # Кипрский диалект греческого языка: Cyprus census 2011 via Wikipedia; all varieties of Greek in Cyprus
+    # Turkic
+    "glottolog000000000nort2697": 9_230_000,  # североазербайджанский: Ethnologue 22 via Wikipedia, 2011
+    "glottolog000000000sout2699": 4_650_000,  # южноузбекский: Ethnologue via Wikipedia, 2023
+    # Afroasiatic
+    "glottolog000000000sana1295": 12_600_000,  # севернойеменский диалект: Ethnologue 27 via Wikipedia, 2020
+    "glottolog000000000taiz1242": 12_200_000,  # южнойеменский диалект: Ethnologue 27 via Wikipedia, 2021
+    "glottolog000000000hadr1236": 5_110_000,  # хадрамаутский диалект: Ethnologue 25 via Wikipedia, 2020
+    "glottolog000000000alge1240": 313_000,  # диалект алжирской Сахары: Ethnologue 27 via Wikipedia, 2022
+    "glottolog000000000suda1237": 247_000,  # южносуданский арабский пиджин / джуба-арабский: Ethnologue 25 via Wikipedia, 2020; native speakers only
+    "glottolog000000000dhof1235": 125_000,  # дофарский диалект: Ethnologue 25 via Wikipedia, 2020
+    "glottolog000000000jude1266": 97_000,  # еврейско-иракский диалект: Ethnologue 25 via Wikipedia, 1992-2018
+    "glottolog000000000tawa1286": 1_310_000,  # тауллеммет: Ethnologue 27 via Wikipedia, 2021-2022
+    "glottolog000000000goem1240": 380_000,  # гоэмаи: Ethnologue 26 via Wikipedia, 2020
+    # Dravidian
+    "glottolog000000000patt1247": 200_000,  # Паттапу: Ethnologue 26 via Wikipedia, 2013, "200,000 or more"
 }
 
 # These languages have a figure of their own, but their speakers are already in the figure of a neighbouring node.
@@ -378,6 +445,22 @@ COUNTED_IN_SIBLING = {
     "u257me8al575bramuufhc0q1me",  # Галло-итальянская подгруппа: same
     "cn9u5k0j7ueh64l8obcevje9s1",  # Лимбургский: the 25M of Dutch cover the Netherlands and Flanders
     "5e2ra9okiv5q9fbeof4t02ss4m",  # Пахари-потвари: the Pakistani census has no such option, speakers in Punjab are returned as Punjabi
+    "glottolog000000000bhil1253",  # Бхилали: the figure of Bhili is the census group that includes it
+    "glottolog000000000rath1242",  # Ратви-барели: same, the census counts it as Barel within Bhili
+    "glottolog000000000kala1373",  # Гаври: the Pakistani census has no such option; "Kohistani" includes 94,892 people in Swat and Upper Dir
+    "glottolog000000000main1267",  # Майнфранкские диалекты: the 76M of Standard German cover Germany
+    "glottolog000000000vlaa1240",  # Западнофламандские диалекты: the 25M of Dutch cover the Netherlands and Flanders
+    "glottolog000000000gron1242",  # Гронингенский диалект: the 5M of Low German include the Dutch Low Saxon area
+    "glottolog000000000cypr1249",  # Кипрский диалект греческого языка: the 13.5M of Greek include Cyprus
+    "glottolog000000000sana1295",  # севернойеменский диалект: the 360M of Arabic cover it; a sum of a few dialects would understate the groups in between
+    "glottolog000000000taiz1242",  # южнойеменский диалект: the 360M of Arabic cover it; a sum of a few dialects would understate the groups in between
+    "glottolog000000000hadr1236",  # хадрамаутский диалект: the 360M of Arabic cover it; a sum of a few dialects would understate the groups in between
+    "glottolog000000000alge1240",  # диалект алжирской Сахары: the 360M of Arabic cover it; a sum of a few dialects would understate the groups in between
+    "glottolog000000000suda1237",  # южносуданский арабский пиджин / джуба-арабский: the 360M of Arabic cover it; a sum of a few dialects would understate the groups in between
+    "glottolog000000000dhof1235",  # дофарский диалект: the 360M of Arabic cover it; a sum of a few dialects would understate the groups in between
+    "glottolog000000000jude1266",  # еврейско-иракский диалект: the 360M of Arabic cover it; a sum of a few dialects would understate the groups in between
+    "glottolog000000000tawa1286",  # тауллеммет: the figure of the Tuareg group above covers it
+    "glottolog000000000patt1247",  # Паттапу: the Indian census does not list it, so its speakers are returned under Tamil or Telugu
 }
 
 # The map links many branches to a section of an overview article ("Индоевропейские языки#Славянская_группа").
