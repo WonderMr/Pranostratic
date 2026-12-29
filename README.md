@@ -42,7 +42,7 @@ python3 -m http.server 8787 --directory web
 The atlas shows 232 nodes more than the map: 228 languages that the map lacks and four groups for
 creole languages. They come from `scripts/glottolog.json`, together with the Glottolog codes and
 endangerment statuses of the map's own nodes. `python3 scripts/update_glottolog.py 5.4` refreshes the
-names and statuses from a Glottolog edition. The same file lists 312 languages of these families that
+names and statuses from a Glottolog edition. The same file lists 307 languages of these families that
 are not in the atlas, almost all because no Russian name was found for them.
 
 `scripts/fetch_wiki_titles.py` asks Wikipedia for the English names of articles that are new on the
@@ -54,14 +54,16 @@ The page text is complete in Russian and English. Thirty more languages have onl
 translated; Somali and Greenlandic show the English text.
 
 The language of the site and the language to find on the map are two separate choices. The button in the
-header changes the interface and the Wikipedia texts; "Languages" above the map opens the list of the 846
+header changes the interface and the Wikipedia texts; "Languages" above the map opens the list of the 852
 living languages, the archival ones and all nodes, with a search that takes names in Russian, English and
 the other languages of the site.
 
 ## Data sources
 
-Glottolog 5.4 (Hammarström, Forkel, Haspelmath, Bank; Max Planck Institute for Evolutionary
-Anthropology, 2026), <https://glottolog.org>, licensed under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its data in `scripts/glottolog.json` was
-matched to the map by hand and given Russian titles. Glottolog does not recognise the Nostratic or
-Altaic groupings, and places some languages differently from the map.
+Hammarström, Harald & Forkel, Robert & Haspelmath, Martin & Bank, Sebastian. 2026. Glottolog 5.4.
+Leipzig: Max Planck Institute for Evolutionary Anthropology. <https://doi.org/10.5281/zenodo.596479>
+(available online at <https://glottolog.org>), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The footer of the site gives this credit
+too. The data in `scripts/glottolog.json` was matched to the map by hand and given Russian titles.
+Glottolog does not recognise the Nostratic or Altaic groupings, and places some languages differently
+from the map.

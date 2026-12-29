@@ -2116,6 +2116,13 @@ body.modal-open { overflow: hidden; }
   max-width: 580px;
 }
 
+.footer-brand a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.footer-brand a:hover { color: var(--gold); }
+
 .footer-links {
   display: flex;
   gap: 18px;
