@@ -24,7 +24,7 @@
 | Path | Purpose |
 |---|---|
 | `origin.of.languages.xmind` | Source of truth for the map's own nodes |
-| `scripts/glottolog.json` | `nodes` (codes and statuses of 1,226 map nodes), `added` (232 records), `notOnMap` (307 languages left out) |
+| `scripts/glottolog.json` | `nodes` (codes and statuses of 1,227 map nodes), `added` (232 records), `notOnMap` (307 languages left out) |
 | `scripts/export_web_data.py` | Joins both into `web/data/tree.json`; holds speaker estimates and link corrections |
 | `scripts/update_glottolog.py` | Refreshes names and statuses in `glottolog.json` from a Glottolog edition |
 | `scripts/fetch_wiki_titles.py` | Asks Wikipedia for English article names, updates `scripts/wiki_titles_en.json` |
@@ -58,13 +58,13 @@
 - `unzip -p origin.of.languages.xmind content.xml`: read the tree without XMind.
 
 ### Architecture Patterns
-Data flows one way: XMind map + `glottolog.json` → `export_web_data.py` → `tree.json` → browser. `apply_glottolog()` (`scripts/export_web_data.py:718`) edits the topic tree in memory before `walk()` flattens it: it marks extinct languages with `†` and inserts the added topics; the map file stays untouched. `aggregate_speakers()` sums `DIRECT_SPEAKERS` bottom-up and labels each total in `speakersKind`: `direct` (269 nodes), `aggregated` (212), `subdialect` (285), `unknown` (698), `extinct` (317). An extinct node shows no speakers, but passes the sum of its living descendants to the groups above it. `SEMITIC_PARALLEL_EXCLUDE` keeps the two parallel Semitic classifications from being counted twice; `COUNTED_IN_SIBLING` (`:443`) lists 23 nodes whose figure is left out of the parent's sum, because a neighbour covers the same people or because the figure alone would understate the group.
+Data flows one way: XMind map + `glottolog.json` → `export_web_data.py` → `tree.json` → browser. `apply_glottolog()` (`scripts/export_web_data.py:727`) edits the topic tree in memory before `walk()` flattens it: it marks extinct languages, and groups whose languages are all extinct, with `†` and inserts the added topics; the map file stays untouched. `aggregate_speakers()` sums `DIRECT_SPEAKERS` bottom-up and labels each total in `speakersKind`: `direct` (269 nodes), `aggregated` (212), `subdialect` (285), `unknown` (696), `extinct` (319). An extinct node shows no speakers, but passes the sum of its living descendants to the groups above it. `SEMITIC_PARALLEL_EXCLUDE` keeps the two parallel Semitic classifications from being counted twice; `COUNTED_IN_SIBLING` (`:443`) lists 23 nodes whose figure is left out of the parent's sum, because a neighbour covers the same people or because the figure alone would understate the group.
 
-Article links are corrected during export. `SECTION_ARTICLES` replaces a link to a section of an overview article with the branch's own article; `ARTICLE_FIXES` repairs links to disambiguation pages or other subjects and drops those without a right target. `parse_wiki()` returns language, title and address together, so the card text and the link agree. 1,066 nodes have an article, 1,454 have a Glottolog code.
+Article links are corrected during export. `SECTION_ARTICLES` replaces a link to a section of an overview article with the branch's own article; `ARTICLE_FIXES` repairs links to disambiguation pages or other subjects and drops those without a right target. `parse_wiki()` returns language, title and address together, so the card text and the link agree. 1,066 nodes have an article, 1,455 have a Glottolog code.
 
 `FanRenderer` (`web/js/fan-renderer.js`) owns expansion state, layout, camera and pointer input, and draws either a radial fan or a horizontal tree. It knows nothing about the page: `app.js` passes callbacks (`onSelectNode`, `onFilterReset`, `onCinematicCancel`, `nameOf`, `overlay`). `app.js` keeps a single `state` object and handles search, the card, the columns view, the archive, the language dialog, the entry animation, and two display modes: `setToolsHidden()` (`web/js/app.js:1353`, remembered) and `setFullscreen()` (`:1364`, which fills the window even where the browser refuses real full screen).
 
-Two language choices are kept apart. `state.lang` is the language of the site: interface and Wikipedia texts, stored as `pranostratic_lang`, chosen by `pickSiteLanguage()`. `state.mapLang` is the language to find on the map: a node id stored as `pranostratic_map_lang`, chosen by `pickMapLanguage()`; the entry flight goes there. One window serves both: `renderLangDialog()` (`web/js/app.js:1189`) shows the 34 languages of the site or, in map mode, 852 living languages, the archival ones and all nodes. The living ones carry `isLanguage`, set by `mark_living_languages()` (`scripts/export_web_data.py:755`) from Glottolog statuses and `ALSO_LANGUAGES`. `getLanguageNames()` gives the search names in all languages of the site and in the language itself, so results do not depend on `state.lang`.
+Two language choices are kept apart. `state.lang` is the language of the site: interface and Wikipedia texts, stored as `pranostratic_lang`, chosen by `pickSiteLanguage()`. `state.mapLang` is the language to find on the map: a node id stored as `pranostratic_map_lang`, chosen by `pickMapLanguage()`; the entry flight goes there. One window serves both: `renderLangDialog()` (`web/js/app.js:1189`) shows the 34 languages of the site or, in map mode, 852 living languages, the archival ones and all nodes. The living ones carry `isLanguage`, set by `mark_living_languages()` (`scripts/export_web_data.py:766`) from Glottolog statuses and `ALSO_LANGUAGES`. `getLanguageNames()` gives the search names in all languages of the site and in the language itself, so results do not depend on `state.lang`.
 
 ### Test Strategy
 No automated tests exist in the repository. Check changes in a browser: entry animation, deep link `#node=<id>`, `#archival`, tree and columns views, filters shown and hidden, full screen, search in Russian and English, a phone-sized window, both themes, and blocked Wikipedia requests.
@@ -90,7 +90,7 @@ No automated tests exist in the repository. Check changes in a browser: entry an
 | Borean | Broader hypothetical superfamily proposed by Sergei Starostin |
 | Glottocode | Glottolog's identifier of a language, dialect or family, such as `hait1244` |
 | Fan (веер) | Radial view of the tree, the default view of the atlas |
-| Archival languages | 317 extinct and 3 endangered nodes, shown in their own section |
+| Archival languages | 319 extinct and 3 endangered nodes, shown in their own section |
 | Creole groups | Four added groups (English, French, Portuguese, Dutch based) placed by the source of the vocabulary |
 | Semitic arcs | 13 map relationships joining the traditional and the Hetzron–Huehnergard classifications |
 | L1 speakers | Native speakers; branch thickness on the fan follows their approximate number |

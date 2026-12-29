@@ -715,6 +715,15 @@ def added_node_id(record: dict) -> str:
     return record.get("id") or "glottolog" + record["code"].rjust(17, "0")
 
 
+def is_leaf(topic) -> bool:
+    return topic.find(f"{NS}children") is None
+
+
+def is_marked_extinct(topic) -> bool:
+    title = topic.findtext(f"{NS}title") or ""
+    return "†" in title and "(†)" not in title
+
+
 def apply_glottolog(root_topic) -> dict:
     """Mark extinct languages and insert the missing ones into the topic tree. Returns {node id: Glottolog record}."""
     topics = {topic.attrib["id"]: topic for topic in root_topic.iter(f"{NS}topic")}
@@ -724,10 +733,12 @@ def apply_glottolog(root_topic) -> dict:
     if unknown:
         raise SystemExit(f"scripts/glottolog.json names nodes that the map does not have: {sorted(unknown)}")
 
-    for tid, record in records.items():
+    # Languages first: a group that Glottolog calls extinct gets the mark only when all its languages have it
+    for tid, record in sorted(records.items(), key=lambda item: not is_leaf(topics[item[0]])):
         title = topics[tid].find(f"{NS}title")
-        is_group = topics[tid].find(f"{NS}children") is not None
-        if record.get("status") == "extinct" and not is_group and tid not in REVIVED_OR_LITURGICAL:
+        languages = [t for t in topics[tid].iter(f"{NS}topic") if t is not topics[tid] and is_leaf(t)]
+        if (record.get("status") == "extinct" and tid not in REVIVED_OR_LITURGICAL
+                and all(is_marked_extinct(t) for t in languages)):
             title.text = title.text.replace("(†)", "†")
             if "†" not in title.text:
                 title.text = f"{title.text.strip()} †"
