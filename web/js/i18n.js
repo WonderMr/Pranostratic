@@ -54,9 +54,8 @@ export const MAP_UI_LANGUAGES = [
 ];
 
 /**
- * Verified BCP-47 / ISO-639 browser language tag -> exact tree.json nodeId mapping.
- * Covers all 34 UI languages plus 70+ additional living languages present on the map,
- * enabling accurate browser auto-detection down to depth 14.
+ * Verified BCP-47 / ISO-639 language tag of a browser -> id of the node in tree.json.
+ * Covers the languages of the site and 80 more living languages of the map.
  */
 export const BCP47_NODE_MAP = {
   // All 34 UI languages
@@ -184,91 +183,44 @@ export const BCP47_NODE_MAP = {
 
 const UI_CODE_SET = new Set(MAP_UI_LANGUAGES.map(l => l.code));
 
-export function resolveNodeIdForLang(tag, nodes) {
-  if (!tag) return null;
-  const clean = String(tag).trim().toLowerCase().replace(/_/g, '-');
-  const base = clean.split('-')[0];
-  const candidates = [BCP47_NODE_MAP[clean], BCP47_NODE_MAP[base]];
-  for (const id of candidates) {
-    if (id && (!nodes || nodes[id])) return id;
+const cleanTag = (tag) => String(tag).trim().toLowerCase().replace(/_/g, '-');
+
+const browserTags = () => (typeof navigator === 'undefined' ? [] : [...(navigator.languages || []), navigator.language].filter(Boolean));
+
+function siteLanguageFor(tag) {
+  const base = cleanTag(tag).split('-')[0];
+  if (base === 'iw') return 'he';
+  return UI_CODE_SET.has(base) ? base : null;
+}
+
+function nodeIdFor(tag, nodes) {
+  const clean = cleanTag(tag);
+  const known = [clean, clean.split('-')[0]].find(key => Object.hasOwn(BCP47_NODE_MAP, key) && nodes[BCP47_NODE_MAP[key]]);
+  return known ? BCP47_NODE_MAP[known] : null;
+}
+
+const firstOf = (tags, find) => {
+  for (const tag of tags) {
+    const found = find(tag);
+    if (found) return found;
   }
   return null;
+};
+
+/** Language of the interface: the link (?lang=), then the visitor's earlier choice, then the browser, then English. */
+export function pickSiteLanguage({ queryLang = null, savedLang = null, tags = browserTags() } = {}) {
+  if (queryLang) return siteLanguageFor(queryLang) || 'en';
+  if (UI_CODE_SET.has(savedLang)) return savedLang;
+  return firstOf(tags, siteLanguageFor) || 'en';
 }
 
 /**
- * Auto-detects the visitor's preferred language from URL (?lang=), explicit saved choice,
- * and navigator.languages / navigator.language, resolving both the UI locale and the
- * exact focus target node on the genealogical tree.
+ * Language to find on the map: the visitor's earlier choice, then the link (?lang=), then the browser.
+ * It may be any language of the map, also one that the site is not translated into; null when the map has none of them.
  */
-export function detectBrowserLanguage(nodes, { queryLang = null, savedLang = null, browserLangs = null } = {}) {
-  const navList = Array.isArray(browserLangs)
-    ? browserLangs
-    : (typeof navigator !== 'undefined'
-        ? [...(navigator.languages || []), navigator.language].filter(Boolean)
-        : []);
-
-  const pickUiLang = (tag) => {
-    if (!tag) return null;
-    const base = String(tag).trim().toLowerCase().replace(/_/g, '-').split('-')[0];
-    if (base === 'iw') return 'he';
-    return UI_CODE_SET.has(base) ? base : null;
-  };
-
-  // 1. Explicit URL parameter ?lang=xx (for testing & sharing)
-  if (queryLang) {
-    const clean = String(queryLang).trim().toLowerCase().replace(/_/g, '-');
-    const nodeId = resolveNodeIdForLang(clean, nodes);
-    const uiLang = pickUiLang(clean) || (clean.startsWith('ru') ? 'ru' : 'en');
-    return {
-      uiLang,
-      nodeId,
-      browserTag: clean,
-      matched: Boolean(nodeId),
-      source: 'query',
-    };
-  }
-
-  // 2. Auto-detect from browser navigator.languages
-  let detectedTag = null;
-  let detectedNodeId = null;
-  let detectedUiLang = null;
-
-  for (const rawTag of navList) {
-    const clean = String(rawTag).trim().toLowerCase().replace(/_/g, '-');
-    if (!detectedUiLang) {
-      const ui = pickUiLang(clean);
-      if (ui) detectedUiLang = ui;
-    }
-    if (!detectedNodeId) {
-      const nid = resolveNodeIdForLang(clean, nodes);
-      if (nid) {
-        detectedNodeId = nid;
-        detectedTag = clean;
-      }
-    }
-    if (detectedUiLang && detectedNodeId) break;
-  }
-
-  // If user previously chose a UI language explicitly, honor it for UI while still knowing target node
-  if (savedLang && UI_CODE_SET.has(savedLang)) {
-    const savedNodeId = resolveNodeIdForLang(savedLang, nodes);
-    return {
-      uiLang: savedLang,
-      nodeId: savedNodeId || detectedNodeId,
-      browserTag: savedLang,
-      matched: Boolean(savedNodeId || detectedNodeId),
-      source: 'saved',
-    };
-  }
-
-  const finalUi = detectedUiLang || 'en';
-  return {
-    uiLang: finalUi,
-    nodeId: detectedNodeId || null,
-    browserTag: detectedTag || (navList[0] || finalUi).toLowerCase(),
-    matched: Boolean(detectedNodeId),
-    source: detectedNodeId ? 'browser' : 'fallback',
-  };
+export function pickMapLanguage(nodes, { queryLang = null, savedId = null, tags = browserTags() } = {}) {
+  if (savedId && Object.hasOwn(nodes, savedId)) return { nodeId: savedId, chosen: true };
+  return { nodeId: firstOf(queryLang ? [queryLang] : tags, tag => nodeIdFor(tag, nodes)), chosen: false };
 }
 
 const RU = {
@@ -280,10 +232,10 @@ const RU = {
   heroEyebrow: 'Интерактивный генеалогический атлас · Ностратическая гипотеза',
   heroTitle: 'Веер происхождения языков',
   heroSubtitle: 'От Праностратического корня до 1 777 ветвей, наречий и архивных памятников',
-  heroLead: 'Исследуйте живые и вымершие языки Евразии, Африки и Арктики на интерактивном радиальном веере. Переключайтесь между языками самой карты, открывайте карточку каждого узла и статьи Википедии (у 1 062 узлов) и путешествуйте по Залу архивных языков †.',
+  heroLead: 'Исследуйте живые и вымершие языки Евразии, Африки и Арктики на интерактивном радиальном веере. Найдите на карте свой язык, открывайте карточку каждого узла и статьи Википедии (у 1 062 узлов) и путешествуйте по Залу архивных языков †.',
   ctaExploreFan: 'Открыть веер языков',
   ctaArchival: 'Архивные языки',
-  ctaChooseLang: 'Языки карты (34 + архив)',
+  ctaChooseLang: 'Найти язык на карте',
   statNodes: 'узлов на карте',
   statLiving: 'живых ветвей и идиомов',
   statArchival: 'архивных узлов †',
@@ -308,6 +260,7 @@ const RU = {
   collapseFanBtn: 'Обзор',
   myLangBtn: 'Мой язык',
   detectedPrefix: 'Автодетект языка',
+  chosenPrefix: 'Выбранный язык',
   detectedFocusCta: 'Сфокусироваться на веере →',
   focusingBanner: 'Фокусировка на языке браузера',
   visibleNodesLabel: 'узлов на веере',
@@ -339,10 +292,16 @@ const RU = {
   footerGlottolog: 'Коды, статусы и добавленные языки: Glottolog 5.4, CC BY 4.0',
   backToTop: 'Наверх ↑',
   langModalTitle: 'Языки карты',
-  langModalSub: 'Выберите живой язык для интерфейса и описаний Википедии или перейдите в раздел «Архивные языки †» для древних и вымерших языков.',
-  tabLivingLangs: 'Живые языки карты (по 7 семьям)',
-  tabArchivalLangs: 'Архивные языки (322)',
-  tabAllMapLangs: 'Все 1 777 узлов карты',
+  langModalSub: 'Выберите язык, и карта покажет его место. Язык сайта при этом не меняется.',
+  tabLivingLangs: 'Живые языки',
+  tabArchivalLangs: 'Архивные языки',
+  tabAllMapLangs: 'Все узлы карты',
+  langSearchPlaceholder: 'Например: армянский, Armenian, հայերեն',
+  livingLangsNote: 'В списке языки по Glottolog и несколько крупных языков, которые он делит на части. Поэтому здесь есть и те, что на карте названы диалектами.',
+  siteLangTitle: 'Язык сайта',
+  siteLangSub: 'На нём показаны меню, подписи и описания из Википедии. Карта остаётся на месте. Полностью переведены русский и английский, у остальных переведены только главные подписи.',
+  siteLangMissing: 'Такого языка сайта нет, но на карте он есть.',
+  siteLangOnMap: 'Показать на карте: {n}',
   statusLiving: 'Живой',
   statusExtinct: 'Архивный · Вымерший †',
   statusEndangered: 'На грани исчезновения / возрождаемый (†)',
@@ -391,6 +350,7 @@ const RU = {
   ariaCloseCard: 'Закрыть карточку',
   ariaClose: 'Закрыть',
   titleSearch: 'Поиск (/)',
+  mapLangsBtn: 'Языки',
   titleTheme: 'Тёмная / пергаментная тема',
   titleDepth: 'Глубина раскрытия карты: 1-15',
   titleZoomOut: 'Отдалить (−)',
@@ -403,11 +363,12 @@ const RU = {
   titleExpand: 'Раскрыть выбранную ветвь до всех конечных языков',
   titleExpandAll: 'Раскрыть все 1 777 узлов карты',
   titleMyLang: 'Показать язык вашего браузера',
+  titleChosenLang: 'Показать выбранный язык',
   titleWidth: 'Толщина ветвей по примерному числу носителей (L1). Ветви без данных тонкие.',
   titleCounter: 'Раскрыть или свернуть все 1 777 узлов',
   ariaSearch: 'Поиск по карте',
   ariaArchivalSearch: 'Поиск по архивным языкам',
-  ariaAllSearch: 'Поиск по всем узлам',
+  ariaLangSearch: 'Поиск по языкам',
   mapAriaLabel: 'Карта языков. С клавиатуры и экранного диктора то же дерево доступно в режиме «Колонки». Стрелки: к предку, потомку и соседям, Enter: раскрыть ветвь',
 };
 
@@ -420,10 +381,10 @@ const EN = {
   heroEyebrow: 'Interactive Genealogical Atlas · Nostratic Hypothesis',
   heroTitle: 'The Fan of Language Origins',
   heroSubtitle: 'From the Pra-Nostratic root to 1,777 branches, dialects, and archival tongues',
-  heroLead: 'Explore living and extinct languages of Eurasia, Africa, and the Arctic on an interactive radial fan. Switch between languages represented on the map, open a card for every node and Wikipedia articles for 1,062 of them, and walk through the Hall of Archival Languages †.',
+  heroLead: 'Explore living and extinct languages of Eurasia, Africa, and the Arctic on an interactive radial fan. Find your language on the map, open a card for every node and Wikipedia articles for 1,062 of them, and walk through the Hall of Archival Languages †.',
   ctaExploreFan: 'Open Language Fan',
   ctaArchival: 'Archival Languages',
-  ctaChooseLang: 'Map Languages (34 + Archive)',
+  ctaChooseLang: 'Find a language on the map',
   statNodes: 'mapped nodes',
   statLiving: 'living branches & idioms',
   statArchival: 'archival nodes †',
@@ -448,6 +409,7 @@ const EN = {
   collapseFanBtn: 'Overview',
   myLangBtn: 'My language',
   detectedPrefix: 'Detected language',
+  chosenPrefix: 'Chosen language',
   detectedFocusCta: 'Focus on fan →',
   focusingBanner: 'Focusing on your browser language',
   visibleNodesLabel: 'visible nodes',
@@ -479,10 +441,16 @@ const EN = {
   footerGlottolog: 'Codes, statuses and added languages: Glottolog 5.4, CC BY 4.0',
   backToTop: 'Back to top ↑',
   langModalTitle: 'Languages of the Map',
-  langModalSub: 'Pick a living language for the interface and Wikipedia summaries, or open Archival Languages † for extinct and historical tongues.',
-  tabLivingLangs: 'Living Languages (7 Families)',
-  tabArchivalLangs: 'Archival Languages (322)',
-  tabAllMapLangs: 'All 1,777 Map Nodes',
+  langModalSub: 'Pick a language and the map shows its place. The language of the site stays the same.',
+  tabLivingLangs: 'Living languages',
+  tabArchivalLangs: 'Archival languages',
+  tabAllMapLangs: 'All nodes of the map',
+  langSearchPlaceholder: 'For example: Armenian, армянский, հայերեն',
+  livingLangsNote: 'The list follows Glottolog and adds some larger languages that it divides. That is why it also has languages that the map calls dialects.',
+  siteLangTitle: 'Site language',
+  siteLangSub: 'Menus, labels and Wikipedia summaries use it. The map stays where it is. Russian and English are complete; the other languages have only the main labels translated.',
+  siteLangMissing: 'The site has no such language, but the map does.',
+  siteLangOnMap: 'Show on the map: {n}',
   statusLiving: 'Living',
   statusExtinct: 'Archival · Extinct †',
   statusEndangered: 'Critically Endangered / Revived (†)',
@@ -531,6 +499,7 @@ const EN = {
   ariaCloseCard: 'Close the card',
   ariaClose: 'Close',
   titleSearch: 'Search (/)',
+  mapLangsBtn: 'Languages',
   titleTheme: 'Dark / parchment theme',
   titleDepth: 'How many levels are open: 1-15',
   titleZoomOut: 'Zoom out (−)',
@@ -543,11 +512,12 @@ const EN = {
   titleExpand: 'Open the selected branch down to its last languages',
   titleExpandAll: 'Open all 1,777 nodes of the map',
   titleMyLang: 'Show the language of your browser',
+  titleChosenLang: 'Show the chosen language',
   titleWidth: 'Branch width by approximate number of L1 speakers. Branches without data are thin.',
   titleCounter: 'Open or close all 1,777 nodes',
   ariaSearch: 'Search the map',
   ariaArchivalSearch: 'Search the archival languages',
-  ariaAllSearch: 'Search all nodes',
+  ariaLangSearch: 'Search languages',
   mapAriaLabel: 'Map of languages. For keyboard and screen reader the same tree is available in the Columns view. Arrow keys: parent, child and siblings; Enter: open the branch',
   familySummary_afroasiatic: 'One of the oldest attested macrofamilies: the Egyptian, Semitic, Berber-Canarian, Chadic, Cushitic and Omotic branches. Classical Nostratic theory puts it in Western Nostratic; S. Starostin’s Borean hypothesis treats it as a sister macrofamily.',
   familySummary_indoeuropean: 'The largest language family by number of speakers, with 10 main branches: from the ancient Anatolian and Tocharian to Aryan, Balto-Slavic, Germanic, Italic-Romance, Celtic, Greek-Armenian and Paleo-Balkan.',
@@ -814,15 +784,21 @@ export function t(langCode, key) {
   return EN[key] ?? RU[key] ?? key;
 }
 
+/** Puts a string into an element and marks its language where it differs from the page's. */
+export function setText(el, langCode, key) {
+  el.textContent = t(langCode, key);
+  if (LOCALE_OVERRIDES[langCode]?.[key]) el.lang = langCode;
+  else el.removeAttribute('lang');
+}
+
 export function applyTranslations(langCode) {
-  const meta = getLangMeta(langCode);
-  // A language without strings of its own (now Somali and Greenlandic) shows English page text
-  document.documentElement.lang = hasOwnStrings(langCode) ? meta.code : 'en';
-  document.documentElement.dir = meta.dir;
+  // Only Russian and English are complete. In the other languages most of the page is English,
+  // so the page is marked as English and each translated label carries its own language.
+  document.documentElement.lang = langCode === 'ru' ? 'ru' : 'en';
+  document.documentElement.dir = getLangMeta(langCode).dir;
 
   document.querySelectorAll('[data-i18n]').forEach(el => {
-    const k = el.getAttribute('data-i18n');
-    el.textContent = t(langCode, k);
+    setText(el, langCode, el.getAttribute('data-i18n'));
   });
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
     const k = el.getAttribute('data-i18n-placeholder');

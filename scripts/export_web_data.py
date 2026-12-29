@@ -573,6 +573,57 @@ REVIVED_OR_LITURGICAL = {
     "5h3d54t945brc3nk9fauibfrs4",  # Церковнославянский язык
 }
 
+# Living languages that Glottolog divides into several, treats as a dialect or gives no code on this map.
+# Everything else that is a language carries an endangerment status there.
+ALSO_LANGUAGES = {
+    "17alb2sjeq1aj4skooh70nvk6v",  # камбата
+    "3d1h64psa4efq8bj4a0tnc7p83",  # оромо
+    "5rgekdch2dvghrciar9akasbrn",  # современный иврит
+    "7b1p4srauqd1jpaivmavsulp9r",  # новомандейский язык
+    "37a6cmnvdlcnf73752s185sdmr",  # арабский
+    "2mkfquts3pbrdiqit2ogro8t53",  # Хиндко
+    "19pmbjl1ndpri4ob8b91167i46",  # Западный панджаби
+    "rr6rkuqt23viih9n7vilqoram1",  # Раджастхани
+    "9bsgbjidog5rkubg415ld3rd6a",  # Цыганский (ромский) язык
+    "1bs92qfp1s4tu2jajg3e7n6p8i",  # Осетинский язык
+    "00udbth31cv0snrbcgrlu3tv1m",  # Язык пушту/ пашто/ афганский язык
+    "3fr8ockbt405oambrm9idvbr5u",  # Белуджский язык
+    "134qboom9t0jpi7r16pthp7m32",  # Курдский язык (фактически распался на языки курманджи и сорани)
+    "3s6ii2d3pj6fu54124eba20rvr",  # Зазаки (язык заза, димли)
+    "6sqoigbg25jumjd98265ag5pl3",  # Персидский язык
+    "2spdfd7bcjoh3lf2hfq898dv20",  # Татский язык
+    "5dnkipes294s52nloht6orfht2",  # Лурский язык
+    "6f93gufueofblpoclmpie7l9ok",  # Армянский язык
+    "3j9fiboe5n9c4c080imibm22um",  # Албанский язык
+    "ttar2t00hm8qrne4krp22jvuef",  # Нижненемецкий язык (платдойч)
+    "estpugvud9aqhc8067p05h5ns0",  # Люксембургский язык
+    "k3hc5l342j29srb1u39ddnhtup",  # Швейцарский немецкий
+    "8luq5c32b018i8466svo897olo",  # Идиш
+    "75mii80t69sds700it0m69ic9o",  # Норвежский язык (букмол)
+    "7pp2ug6d7s6o4h7e6u3o91httc",  # Сардинский язык
+    "tmpu899048mr0922sf0b9m664b",  # Эмилиано-романьольский язык
+    "jc0s8euujt1e7r2gc77aamq5c4",  # Лотарингский язык
+    "e1hnu8el32n22edop1jiu0je1d",  # Бургундский (романский) язык
+    "ksf6o4cdtn0662la3hthr4etd8",  # Леонский язык
+    "5ud062ldje2lu5sd39s3boej14",  # узбекский (карлукские диалекты)
+    "7abflascobgs2pe60ul2svrmi5",  # азербайджанский
+    "00sejg0ormjodvr62cf5h8gtm1",  # современный монгольский язык
+    "6jqrn7rl0r8if2qn1qmmmdggt3",  # бурятский язык
+    "85qv6a44mpthgrg7agl1693qdm",  # Калмыцкий язык
+    "3o68ivkhptdlo4jrl0f8l2mn4m",  # сакисимский язык, о-ва Сакисима
+    "e60cd0862oimdom208oj3tc2pv",  # хатидзёский язык / диалект Хатидзё
+    "duli1gguk69v772cf72e7ej3s5",  # Гонди
+    "5de0tok3kv95ukh3vvrhn5s665",  # Ненецкий язык
+    "e4dsi8tfrvus2ar6v9tle7jh0o",  # Энецкий язык
+    "uoqeos96m5lb8cvt47ddju8h25",  # Хантыйский язык
+    "ggq5a9ehsv0g0mk1lkgqrhr4gq",  # Мансийский язык
+    "mj2esp8lhs5mn8grn8n9bfqtsv",  # Коми-зырянский язык
+    "9ipftmgtg054hn80uote44deui",  # Гренландский язык (калааллисут)
+}
+
+# Glottolog gives these branches of the map the code of a single language
+GROUP_WORDS = re.compile(r"\b(ветвь|группа|языки)\b", re.IGNORECASE)
+
 # The top of the map, where the articles are broader than the nodes
 NAMES_EN = {
     "Праностратический/ Ностратический/ Борейский?": "Pra-Nostratic / Nostratic / Borean?",
@@ -697,6 +748,23 @@ def apply_glottolog(root_topic) -> dict:
         topics[topic.attrib["id"]] = topic
         records[topic.attrib["id"]] = {**record, "added": True}
     return records
+
+
+def mark_living_languages(nodes: dict) -> int:
+    """Set isLanguage on the living languages, so that the page can list them apart from groups and dialects."""
+    listed = set()
+    for tid, node in nodes.items():
+        chosen_by_hand = tid in ALSO_LANGUAGES or tid in REVIVED_OR_LITURGICAL
+        living_in_glottolog = node.get("glottologStatus") not in (None, "extinct") and not GROUP_WORDS.search(node["title"])
+        if node["status"] == "extinct" or not (chosen_by_hand or living_in_glottolog):
+            continue
+        # The two Semitic classifications hold the same languages: list each of them once
+        name = (node.get("glottocode"), re.sub(r"\W", "", node["title"]).lower())
+        if name in listed:
+            continue
+        listed.add(name)
+        node["isLanguage"] = True
+    return len(listed)
 
 
 def main():
@@ -838,6 +906,7 @@ def main():
         return n["speakersTotal"]
 
     aggregate_speakers(root_id)
+    living_languages = mark_living_languages(nodes)
 
     relationships = []
     for r in sheet.findall(f"{NS}relationships/{NS}relationship"):
@@ -860,6 +929,7 @@ def main():
         "withNotes": sum(1 for n in all_vals if n["note"]),
         "withWiki": sum(1 for n in all_vals if n["wikiUrl"]),
         "added": sum(1 for n in all_vals if n.get("added")),
+        "livingLanguages": living_languages,
         "withGlottocode": sum(1 for n in all_vals if "glottocode" in n),
         "relationships": len(relationships),
         "maxDepth": max(n["depth"] for n in all_vals),

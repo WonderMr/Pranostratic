@@ -370,6 +370,9 @@ button, input { font-family: inherit; color: inherit; }
   font-weight: 700;
   line-height: 1.04;
   letter-spacing: -0.01em;
+  /* The letters are painted by the background, so it has to reach under their tails and over their marks */
+  padding-block: 0.2em 0.22em;
+  margin-block: -0.2em -0.22em;
   background: linear-gradient(135deg, var(--text) 25%, var(--gold) 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -1953,6 +1956,7 @@ body.modal-open { overflow: hidden; }
 }
 
 .modal-close {
+  flex: none;
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -1961,6 +1965,7 @@ body.modal-open { overflow: hidden; }
   cursor: pointer;
 }
 
+.modal-tabs[hidden] { display: none; }
 .modal-tabs {
   display: flex;
   gap: 6px;
@@ -1983,6 +1988,17 @@ body.modal-open { overflow: hidden; }
   align-items: center;
   gap: 6px;
 }
+
+.tab-count { opacity: 0.7; font-variant-numeric: tabular-nums; }
+.lang-family-remark { opacity: 0.6; font-weight: 500; }
+
+.lang-jump { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+
+.archival-gateway-text { max-width: 560px; }
+.archival-gateway-text h4 { margin: 0 0 6px; font-family: var(--font-display); font-size: 1.35rem; }
+.archival-gateway-text p { margin: 0; font-size: 0.84rem; color: var(--text-muted); }
+
+.lang-empty-action { display: flex; margin: 16px auto 0; }
 
 .modal-tab.active {
   background: var(--gold-soft);
@@ -2038,6 +2054,9 @@ body.modal-open { overflow: hidden; }
 }
 
 .lang-native { font-weight: 700; font-size: 0.92rem; }
+/* The map writes some names in lower case */
+.lang-option.on-map .lang-native::first-letter { text-transform: uppercase; }
+.lang-option.extinct .lang-native { color: var(--archival); }
 .lang-en { font-size: 0.74rem; color: var(--text-soft); }
 
 .archival-gateway-box {
@@ -2053,21 +2072,22 @@ body.modal-open { overflow: hidden; }
   flex-wrap: wrap;
 }
 
-.modal-search-box { margin-bottom: 14px; }
+.modal-search-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px;
+}
 .modal-search-box input {
-  width: 100%;
+  flex: 1 1 260px;
+  min-width: 0;
   height: 40px;
   padding: 0 14px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-strong);
   background: var(--bg-elevated);
   outline: none;
-}
-
-.allmap-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 8px;
 }
 
 /* ==========================================================================
@@ -2425,7 +2445,7 @@ body.modal-open { overflow: hidden; }
   .atlas-stage:has(.inspector:not(.collapsed)) .visible-counter { display: none; }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 900px) {
   .nav-links { display: none; }
 }
 
@@ -2484,8 +2504,12 @@ body.atlas-full .columns-viewport { flex: 1 1 auto; min-height: 0; }
   body.atlas-full .columns-viewport { height: auto; }
   body.atlas-full .atlas-stage:has(.columns-viewport:not([hidden])) .inspector:not(.collapsed) { height: 44%; flex: none; }
 }
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   .tool-btn-label { display: none; }
+}
+@media (max-width: 760px) {
+  .modal-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .modal-tab { flex: none; }
   .toolbar-views { width: 100%; }
   .toolbar-views .segmented { flex: 1 1 auto; min-width: 0; }
   .toolbar-views .seg-btn { flex: 1 1 auto; justify-content: center; padding-inline: 8px; }

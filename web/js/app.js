@@ -1,4 +1,4 @@
-import { MAP_UI_LANGUAGES, BCP47_NODE_MAP, detectBrowserLanguage, resolveNodeIdForLang, getLangMeta, hasOwnStrings, t, applyTranslations } from './i18n.js';
+import { MAP_UI_LANGUAGES, BCP47_NODE_MAP, pickSiteLanguage, pickMapLanguage, getLangMeta, hasOwnStrings, t, setText, applyTranslations } from './i18n.js';
 import { FanRenderer } from './fan-renderer.js';
 import { fetchNodeWikiSummary } from './wiki-enricher.js';
 
@@ -8,8 +8,9 @@ const state = {
   data: null,
   familyMap: {},
   familyColorMap: {},
-  lang: 'ru',
-  detected: null, // { uiLang, nodeId, browserTag, matched, source }
+  lang: 'ru', // language of the site: interface and Wikipedia texts
+  mapLang: { nodeId: null, chosen: false }, // language to find on the map: chosen by the visitor or taken from the browser
+  langDialog: { mode: 'map', tab: 'living' }, // mode: site | map; tab: living | archival | all
   hasPlayedAutoFocus: false,
   autoEntryCancelled: false,
   view: 'fan', // fan | tree | columns
@@ -27,6 +28,7 @@ const state = {
 const els = {
   heroCanvas: document.getElementById('heroCanvas'),
   heroDetectedPill: document.getElementById('heroDetectedPill'),
+  heroDetectedPrefix: document.getElementById('heroDetectedPrefix'),
   heroDetectedName: document.getElementById('heroDetectedName'),
   heroDetectedPath: document.getElementById('heroDetectedPath'),
   statTotal: document.getElementById('statTotal'),
@@ -107,13 +109,15 @@ const els = {
   openLangModalBtn: document.getElementById('openLangModalBtn'),
   heroOpenLangsBtn: document.getElementById('heroOpenLangsBtn'),
   activeLangLabel: document.getElementById('activeLangLabel'),
+  openMapLangsBtn: document.getElementById('openMapLangsBtn'),
   langModal: document.getElementById('langModal'),
   closeLangModalBtn: document.getElementById('closeLangModalBtn'),
-  langTabLiving: document.getElementById('langTabLiving'),
-  langTabArchival: document.getElementById('langTabArchival'),
-  langTabAllMap: document.getElementById('langTabAllMap'),
-  modalAllMapSearch: document.getElementById('modalAllMapSearch'),
-  modalAllMapList: document.getElementById('modalAllMapList'),
+  langModalTitle: document.getElementById('langModalTitle'),
+  langModalSub: document.getElementById('langModalSub'),
+  langModeSwitchBtn: document.getElementById('langModeSwitchBtn'),
+  langSearchInput: document.getElementById('langSearchInput'),
+  langTabs: document.getElementById('langTabs'),
+  langPanel: document.getElementById('langPanel'),
 
   themeToggleBtn: document.getElementById('themeToggleBtn'),
   toast: document.getElementById('toast'),
@@ -197,6 +201,14 @@ function scrollToSection(id, behavior = prefersReducedMotion() ? 'auto' : 'smoot
   // On small screens the toolbar takes a third of the height: go to the map itself
   const target = id === 'atlas' && window.matchMedia('(max-width: 1024px)').matches ? 'atlasStage' : id;
   document.getElementById(target).scrollIntoView({ behavior });
+}
+
+/** Runs a change of the page's texts and leaves the section at the top of the window where it was. */
+function keepScrollPlace(change) {
+  const section = [...document.querySelectorAll('main > section, body > section')].find(el => el.getBoundingClientRect().bottom > 80);
+  const before = section?.getBoundingClientRect().top;
+  change();
+  if (section) window.scrollBy({ top: section.getBoundingClientRect().top - before, behavior: 'instant' });
 }
 
 // Web fonts change the height of the sections above the map, so an automatic jump waits for them, but not for long
@@ -736,43 +748,73 @@ function foldText(str) {
   return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
-/** Native, English and UI-language names of the living languages, so that "Japanese" or "日本語" finds «Японский». */
-function getSearchAliases() {
-  if (getSearchAliases.lang === state.lang) return getSearchAliases.map;
-  const map = new Map();
+/**
+ * Names of the languages in every language of the site and in their own, so that the search does not depend
+ * on the interface: "армянский", "Armenian" and "հայերեն" find the same node.
+ */
+function getLanguageNames() {
+  if (getLanguageNames.cache) return getLanguageNames.cache;
+  const aliases = new Map();
+  const autonyms = new Map();
   const add = (id, name) => {
     if (!id || !name) return;
-    if (!map.has(id)) map.set(id, new Set());
-    map.get(id).add(foldText(name));
+    if (!aliases.has(id)) aliases.set(id, new Set());
+    aliases.get(id).add(foldText(name));
+  };
+  const addOwn = (id, name) => {
+    add(id, name);
+    if (name && !autonyms.has(id)) autonyms.set(id, name);
   };
   for (const l of MAP_UI_LANGUAGES) {
-    add(l.nodeId, l.native);
+    addOwn(l.nodeId, l.native);
     add(l.nodeId, l.label);
   }
   for (const fam of state.data.families) add(fam.id, fam.nameEn);
   if (typeof Intl.DisplayNames === 'function') {
-    for (const loc of new Set(['en', state.lang])) {
-      const names = new Intl.DisplayNames([loc], { type: 'language', fallback: 'none' });
-      for (const [tag, id] of Object.entries(BCP47_NODE_MAP)) {
+    const nameIn = (locale, tag) => {
+      try {
+        return new Intl.DisplayNames([locale], { type: 'language', fallback: 'none' }).of(tag);
+      } catch {
+        return null; // tag unknown to this browser
+      }
+    };
+    const known = (tag) => Intl.DisplayNames.supportedLocalesOf([tag]).length > 0;
+    const tags = Object.entries(BCP47_NODE_MAP);
+    for (const [tag, id] of tags) if (!tag.includes('-') && known(tag)) addOwn(id, nameIn(tag, tag));
+    for (const locale of MAP_UI_LANGUAGES.map(l => l.code).filter(known)) {
+      const names = new Intl.DisplayNames([locale], { type: 'language', fallback: 'none' });
+      for (const [tag, id] of tags) {
         try { add(id, names.of(tag)); } catch { /* tag unknown to this browser */ }
       }
     }
   }
-  getSearchAliases.lang = state.lang;
-  getSearchAliases.map = map;
-  return map;
+  getLanguageNames.cache = { aliases, autonyms };
+  return getLanguageNames.cache;
 }
 
-function searchNodes(query, limit = 24) {
+/** How well a folded name answers a folded query: 0 is no match. */
+function rankName(name, q) {
+  if (name === q) return 100;
+  if (name.startsWith(q)) return 80;
+  if (name.includes(` ${q}`)) return 60;
+  return name.includes(q) ? 50 : 0;
+}
+
+/** A name in a foreign language counts from the start of a word only: inside words short queries match by accident. */
+function rankAliases(nodeId, q) {
+  let best = 0;
+  for (const alias of getLanguageNames().aliases.get(nodeId) || []) best = Math.max(best, rankName(alias, q));
+  return best >= 60 ? best : 0;
+}
+
+function searchNodes(query, { limit = Infinity, inNotes = false } = {}) {
   const q = foldText(query.trim());
   if (!q) return [];
-  const aliases = getSearchAliases();
-  const rank = (text) => (text === q ? 100 : text.startsWith(q) ? 80 : text.includes(q) ? 50 : 0);
   const results = [];
   for (const n of Object.values(state.data.nodes)) {
-    let score = Math.max(rank(foldText(n.title)), rank(foldText(n.titleEn || '')), n.wikiEn ? rank(foldText(n.wikiEn)) * 0.9 : 0);
-    for (const alias of aliases.get(n.id) || []) score = Math.max(score, rank(alias));
-    if (!score && n.note && foldText(n.note).includes(q)) score = 20;
+    let score = Math.max(rankName(foldText(n.title), q), rankName(foldText(n.titleEn || ''), q), n.wikiEn ? rankName(foldText(n.wikiEn), q) * 0.9 : 0);
+    score = Math.max(score, rankAliases(n.id, q));
+    if (!score && inNotes && n.note && foldText(n.note).includes(q)) score = 20;
     if (score > 0) results.push({ node: n, score });
   }
   results.sort((a, b) => b.score - a.score || a.node.depth - b.node.depth);
@@ -784,7 +826,7 @@ function bindSearch() {
   const dd = els.searchDropdown;
 
   const update = () => {
-    const matches = searchNodes(input.value, 24);
+    const matches = searchNodes(input.value, { limit: 24, inNotes: true });
     if (!input.value.trim()) {
       dd.hidden = true;
       return;
@@ -962,96 +1004,228 @@ function renderArchivalGrid() {
 }
 
 /* ==========================================================================
-   MULTILINGUAL LANGUAGE PICKER MODAL (ALL 7 FAMILIES + ARCHIVAL TAB)
+   LANGUAGE WINDOW: THE LANGUAGE OF THE SITE, OR THE LANGUAGES OF THE MAP
    ========================================================================== */
+const LANG_LIST_LIMIT = 90;
+
+const MAP_LANG_TABS = {
+  living: (n) => n.isLanguage,
+  archival: (n) => n.status !== 'living',
+  all: () => true,
+};
+
+const ICONIC_ARCHIVAL_IDS = [
+  '6po9ren035158vfg9r9ju0j9rs', // староегипетский ранний †
+  '776fe12vkmk3tpnjh1ovrm8mu0', // аккадский †
+  '0sf0djdj1ohja5vjvgglm8ibjv', // эблаитский †
+  '4ammpcbq1rm9kv9gei6toh7kl0', // угаритский †
+  '1lpks7g2dm5618fsls84dgkfd6', // финикийский †
+  '2l7uvam6ki76dli0a9eiahce8p', // авестийский †
+  '57nsk5dj47kqua9nlnlbcbgpe2', // древнегреческий †
+  '0cogpr0h4mbbtfram888jtc8qp', // прусский †
+  '6f5gmv2f37i0rotcm6or6rvmqn', // тохарская ветвь †
+  '1loiiolbf3f4skfdklv0uurp7n', // анатолийская ветвь †
+  '2d1nil4svq08cdbh1gkit8aj78', // восточногерманская группа †
+  '5h2gqre6qqrh55le8k8323chl2', // латино-фалискская группа †
+];
+
 function langLabel(lang) {
   if (state.lang === 'ru') return lang.code === 'ru' ? 'Русский' : lang.label;
   return (typeof Intl.DisplayNames === 'function' && new Intl.DisplayNames([state.lang, 'en'], { type: 'language' }).of(lang.code)) || lang.code.toUpperCase();
 }
 
-function renderLanguageModal() {
-  // Tab 1: Living UI Languages grouped by the 7 families
-  els.langTabLiving.innerHTML = '';
-  for (const fam of state.data.families) {
-    const langs = MAP_UI_LANGUAGES.filter(l => l.familyKey === fam.key);
-    if (langs.length === 0) continue;
+function langButton({ name, details, className = '', active = false, onPick }) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = `lang-option ${className}${active ? ' active' : ''}`;
+  if (active) btn.setAttribute('aria-current', 'true');
+  // <bdi> keeps a right-to-left name from pulling the number beside it into its own order
+  const detail = details.filter(Boolean).map(part => `<bdi>${esc(part)}</bdi>`).join(' · ');
+  btn.innerHTML = `<span class="lang-native">${esc(name)}</span><span class="lang-en">${detail}</span>`;
+  btn.addEventListener('click', onPick);
+  return btn;
+}
+
+function langNote(text) {
+  const note = document.createElement('p');
+  note.className = 'modal-list-note';
+  note.textContent = text;
+  return note;
+}
+
+function langGrid(buttons) {
+  const grid = document.createElement('div');
+  grid.className = 'lang-grid';
+  grid.append(...buttons);
+  return grid;
+}
+
+/** One block per family, in the order of the map. */
+function langFamilyBlocks(items, familyKeyOf, toButton, remark) {
+  return state.data.families.flatMap((fam) => {
+    const own = items.filter(item => familyKeyOf(item) === fam.key);
+    if (own.length === 0) return [];
     const block = document.createElement('div');
     block.className = 'lang-family-block';
     block.innerHTML = `
       <h4 class="lang-family-title" style="--fam-color:${fam.color}">
         <span class="fam-dot" style="background:${fam.color}"></span>
         <span>${esc(famName(fam))}</span>
-        <span style="opacity:.6;font-weight:500">· ${esc(fam.scripts)}</span>
+        <span class="lang-family-remark">${esc(remark(fam, own))}</span>
       </h4>
-      <div class="lang-grid"></div>
     `;
-    const grid = block.querySelector('.lang-grid');
-    langs.forEach(lang => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `lang-option${lang.code === state.lang ? ' active' : ''}`;
-      btn.innerHTML = `<span class="lang-native">${esc(lang.native)}</span><span class="lang-en">${esc(langLabel(lang))}${hasOwnStrings(lang.code) ? '' : ` · ${esc(t(state.lang, 'uiInEnglish'))}`}</span>`;
-      btn.addEventListener('click', () => {
-        setLanguage(lang.code, { userInitiated: true });
-        closeLangModal();
-      });
-      grid.appendChild(btn);
-    });
-    els.langTabLiving.appendChild(block);
+    block.appendChild(langGrid(own.map(toButton)));
+    return [block];
+  });
+}
+
+/** Buttons that scroll a long list to one of its family blocks. */
+function langJumpBar(blocks) {
+  const bar = document.createElement('div');
+  bar.className = 'lang-jump';
+  for (const block of blocks) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'modal-tab';
+    btn.append(...[...block.querySelector('.lang-family-title').children].slice(0, 2).map(el => el.cloneNode(true)));
+    btn.addEventListener('click', () => block.scrollIntoView({ block: 'start' }));
+    bar.appendChild(btn);
   }
+  return bar;
+}
 
-  // Tab 2: Archival Languages Gateway + Iconic Extinct Tongues
-  const iconicIds = [
-    '6po9ren035158vfg9r9ju0j9rs', // староегипетский ранний †
-    '776fe12vkmk3tpnjh1ovrm8mu0', // аккадский †
-    '0sf0djdj1ohja5vjvgglm8ibjv', // эблаитский †
-    '4ammpcbq1rm9kv9gei6toh7kl0', // угаритский †
-    '1lpks7g2dm5618fsls84dgkfd6', // финикийский †
-    '2l7uvam6ki76dli0a9eiahce8p', // авестийский †
-    '57nsk5dj47kqua9nlnlbcbgpe2', // древнегреческий †
-    '0cogpr0h4mbbtfram888jtc8qp', // прусский †
-    '6f5gmv2f37i0rotcm6or6rvmqn', // тохарская ветвь †
-    '1loiiolbf3f4skfdklv0uurp7n', // анатолийская ветвь †
-    '2d1nil4svq08cdbh1gkit8aj78', // восточногерманская группа †
-    '5h2gqre6qqrh55le8k8323chl2', // латино-фалискская группа †
-  ];
-  const iconicNodes = iconicIds.map(id => state.data.nodes[id]).filter(Boolean);
+function siteLangButton(lang) {
+  return langButton({
+    name: lang.native,
+    details: [langLabel(lang), !hasOwnStrings(lang.code) && t(state.lang, 'uiInEnglish')],
+    active: lang.code === state.lang,
+    onPick: () => {
+      store.set('pranostratic_lang', lang.code);
+      closeLangModal();
+      keepScrollPlace(() => setLanguage(lang.code));
+    },
+  });
+}
 
-  els.langTabArchival.innerHTML = `
-    <div class="archival-gateway-box">
-      <div style="max-width:560px">
-        <h4 style="margin:0 0 6px;font-family:var(--font-display);font-size:1.35rem">${esc(t(state.lang, 'archivalGatewayTitle'))}</h4>
-        <p style="margin:0;font-size:0.84rem;color:var(--text-muted)">${esc(t(state.lang, 'archivalGatewayDesc'))}</p>
-      </div>
-      <button type="button" class="btn btn-secondary" id="modalGoArchivalBtn">${esc(t(state.lang, 'archivalGatewayBtn'))}</button>
+function renderSiteLanguages(query) {
+  const q = foldText(query);
+  if (!q) return langFamilyBlocks(MAP_UI_LANGUAGES, l => l.familyKey, siteLangButton, fam => `· ${fam.scripts}`);
+  const found = MAP_UI_LANGUAGES
+    .map(lang => ({ lang, score: Math.max(rankName(foldText(langLabel(lang)), q), rankAliases(lang.nodeId, q)) }))
+    .filter(r => r.score > 0)
+    .sort((a, b) => b.score - a.score);
+  if (found.length > 0) return [langGrid(found.map(r => siteLangButton(r.lang)))];
+
+  // Not a language of the site, but the visitor may be looking for it on the map
+  const onMap = searchNodes(query).filter(MAP_LANG_TABS.living).length;
+  if (onMap === 0) return [langNote(t(state.lang, 'searchEmpty'))];
+  const go = document.createElement('button');
+  go.type = 'button';
+  go.className = 'btn btn-secondary lang-empty-action';
+  go.textContent = t(state.lang, 'siteLangOnMap').replace('{n}', fmtNum(onMap));
+  go.addEventListener('click', () => setLangDialog({ mode: 'map', tab: 'living' }));
+  return [langNote(t(state.lang, 'siteLangMissing')), go];
+}
+
+function mapLangButton(n) {
+  const isLanguage = state.langDialog.tab === 'living';
+  const fam = n.familyId ? state.familyMap[n.familyId] : null;
+  const ownName = getLanguageNames().autonyms.get(n.id);
+  const details = isLanguage
+    ? [ownName && foldText(ownName) !== foldText(nodeName(n)) ? ownName : nodeName(state.data.nodes[n.parentId]),
+      n.speakersTotal > 0 && formatSpeakers(n.speakersTotal, n.status)]
+    : [fam ? famName(fam) : t(state.lang, 'rootLabel'), { extinct: '†', endangered: '(†)' }[n.status]];
+  return langButton({
+    name: nodeName(n),
+    details,
+    className: `on-map${n.status === 'extinct' ? ' extinct' : ''}`,
+    active: isLanguage && state.mapLang.nodeId === n.id,
+    onPick: () => {
+      closeLangModal();
+      if (isLanguage) chooseMapLanguage(n.id);
+      else jumpToNodeOnAtlas(n.id, state.langDialog.tab === 'archival');
+    },
+  });
+}
+
+function renderArchivalGateway() {
+  const box = document.createElement('div');
+  box.className = 'archival-gateway-box';
+  box.innerHTML = `
+    <div class="archival-gateway-text">
+      <h4>${esc(t(state.lang, 'archivalGatewayTitle'))}</h4>
+      <p>${esc(t(state.lang, 'archivalGatewayDesc'))}</p>
     </div>
-    <div class="lang-grid" id="modalIconicArchivalGrid"></div>
+    <button type="button" class="btn btn-secondary">${esc(t(state.lang, 'archivalGatewayBtn'))}</button>
   `;
-  els.langTabArchival.querySelector('#modalGoArchivalBtn').addEventListener('click', () => {
+  box.querySelector('button').addEventListener('click', () => {
     closeLangModal();
     scrollToSection('archival');
   });
-  const ig = els.langTabArchival.querySelector('#modalIconicArchivalGrid');
-  iconicNodes.forEach(n => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'lang-option';
-    btn.innerHTML = `<span class="lang-native" style="color:var(--archival)">${esc(nodeName(n))}</span><span class="lang-en">${esc(n.familyId ? famName(state.familyMap[n.familyId]) : '')}</span>`;
-    btn.addEventListener('click', () => {
-      closeLangModal();
-      jumpToNodeOnAtlas(n.id, true);
-    });
-    ig.appendChild(btn);
-  });
-
-  renderModalAllMapList('');
+  return [box, langGrid(ICONIC_ARCHIVAL_IDS.map(id => mapLangButton(state.data.nodes[id])))];
 }
 
-function openLangModal() {
+function renderMapLanguages(query, found) {
+  const { tab } = state.langDialog;
+  const list = found.filter(MAP_LANG_TABS[tab]);
+  if (list.length === 0) return [langNote(t(state.lang, 'searchEmpty'))];
+  if (!query && tab === 'archival') return renderArchivalGateway();
+  if (!query && tab === 'living') {
+    const collator = new Intl.Collator([state.lang, 'en']);
+    const byName = list
+      .map(node => ({ node, name: nodeName(node).replace(/^[^\p{L}]+/u, '') }))
+      .sort((a, b) => collator.compare(a.name, b.name))
+      .map(r => r.node);
+    const blocks = langFamilyBlocks(byName, n => state.familyMap[n.familyId].key, mapLangButton, (_, own) => fmtNum(own.length));
+    return [langJumpBar(blocks), ...blocks, langNote(t(state.lang, 'livingLangsNote'))];
+  }
+  const parts = [langGrid(list.slice(0, LANG_LIST_LIMIT).map(mapLangButton))];
+  if (list.length > LANG_LIST_LIMIT) {
+    parts.push(langNote(t(state.lang, 'listTruncated').replace('{shown}', fmtNum(LANG_LIST_LIMIT)).replace('{total}', fmtNum(list.length))));
+  }
+  return parts;
+}
+
+function renderLangDialog() {
+  const { mode, tab } = state.langDialog;
+  const onSite = mode === 'site';
+  const query = els.langSearchInput.value.trim();
+  setText(els.langModalTitle, state.lang, onSite ? 'siteLangTitle' : 'langModalTitle');
+  els.langModalSub.textContent = t(state.lang, onSite ? 'siteLangSub' : 'langModalSub');
+  els.langModeSwitchBtn.textContent = onSite
+    ? t(state.lang, 'ctaChooseLang')
+    : `${t(state.lang, 'siteLangTitle')}: ${getLangMeta(state.lang).native}`;
+  els.langTabs.hidden = onSite;
+
+  if (onSite) {
+    els.langPanel.replaceChildren(...renderSiteLanguages(query));
+  } else {
+    const found = query ? searchNodes(query) : Object.values(state.data.nodes);
+    // The numbers on the tabs follow the query and show where the matches are
+    els.langTabs.querySelectorAll('.modal-tab').forEach((btn) => {
+      const own = btn.dataset.langTab === tab;
+      btn.classList.toggle('active', own);
+      btn.setAttribute('aria-selected', String(own));
+      btn.querySelector('.tab-count').textContent = fmtNum(found.filter(MAP_LANG_TABS[btn.dataset.langTab]).length);
+    });
+    els.langPanel.replaceChildren(...renderMapLanguages(query, found));
+  }
+  els.langPanel.scrollTop = 0;
+}
+
+function setLangDialog(change) {
+  Object.assign(state.langDialog, change);
+  renderLangDialog();
+}
+
+function openLangModal(mode) {
   openLangModal.opener = document.activeElement;
+  els.langSearchInput.value = '';
+  setLangDialog({ mode, tab: 'living' });
   els.langModal.hidden = false;
   document.body.classList.add('modal-open');
-  els.closeLangModalBtn.focus();
+  // On a touch screen the keyboard would cover the list
+  (window.matchMedia?.('(pointer: coarse)').matches ? els.closeLangModalBtn : els.langSearchInput).focus();
 }
 
 function closeLangModal() {
@@ -1059,38 +1233,6 @@ function closeLangModal() {
   els.langModal.hidden = true;
   document.body.classList.remove('modal-open');
   openLangModal.opener?.focus({ preventScroll: true });
-}
-
-const MODAL_LIST_LIMIT = 90;
-
-function renderModalAllMapList(query) {
-  const q = query.trim();
-  const found = q ? searchNodes(q, Infinity) : Object.values(state.data.nodes);
-  const list = found.slice(0, MODAL_LIST_LIMIT);
-  els.modalAllMapList.innerHTML = '';
-  list.forEach(n => {
-    const fam = n.familyId ? state.familyMap[n.familyId] : null;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'lang-option';
-    btn.innerHTML = `
-      <span class="lang-native" style="${n.status === 'extinct' ? 'color:var(--archival)' : ''}">${esc(nodeName(n))}</span>
-      <span class="lang-en">${esc(fam ? famName(fam) : t(state.lang, 'rootLabel'))}${n.status === 'extinct' ? ' · †' : n.status === 'endangered' ? ' · (†)' : ''}</span>
-    `;
-    btn.addEventListener('click', () => {
-      closeLangModal();
-      jumpToNodeOnAtlas(n.id, false);
-    });
-    els.modalAllMapList.appendChild(btn);
-  });
-  if (list.length < found.length || found.length === 0) {
-    const note = document.createElement('p');
-    note.className = 'modal-list-note';
-    note.textContent = found.length === 0
-      ? t(state.lang, 'searchEmpty')
-      : t(state.lang, 'listTruncated').replace('{shown}', fmtNum(list.length)).replace('{total}', fmtNum(found.length));
-    els.modalAllMapList.appendChild(note);
-  }
 }
 
 function syncVisibleCounter({ visible, total }) {
@@ -1103,9 +1245,9 @@ function syncVisibleCounter({ visible, total }) {
   }
 }
 
-function updateDetectedLanguageUI() {
-  const targetId = state.detected?.nodeId || resolveNodeIdForLang(state.lang, state.data?.nodes);
-  const node = targetId ? state.data?.nodes[targetId] : null;
+function updateMapLanguageUI() {
+  const { nodeId, chosen } = state.mapLang;
+  const node = nodeId ? state.data?.nodes[nodeId] : null;
   if (!node) {
     if (els.heroDetectedPill) els.heroDetectedPill.hidden = true;
     if (els.focusMyLangBtn) els.focusMyLangBtn.hidden = true;
@@ -1115,6 +1257,8 @@ function updateDetectedLanguageUI() {
   const lineage = getLineage(node.id);
   const shortTrail = lineage.slice(2, -1).map(n => nodeName(n).split('/')[0].trim()).join(' › ');
   if (els.heroDetectedPill) {
+    els.heroDetectedPrefix.dataset.i18n = chosen ? 'chosenPrefix' : 'detectedPrefix';
+    els.heroDetectedPrefix.textContent = t(state.lang, els.heroDetectedPrefix.dataset.i18n);
     els.heroDetectedName.textContent = nodeName(node);
     els.heroDetectedPath.textContent = shortTrail ? `· ${shortTrail}` : '';
     els.heroDetectedPill.hidden = false;
@@ -1122,6 +1266,7 @@ function updateDetectedLanguageUI() {
   if (els.focusMyLangBtn) {
     const shortName = nodeName(node).split('(')[0].split('/')[0].replace(/ languages?$/, '').trim();
     els.focusMyLangLabel.textContent = `${t(state.lang, 'myLangBtn')}: ${shortName}`;
+    setTitle(els.focusMyLangBtn, chosen ? 'titleChosenLang' : 'titleMyLang');
     els.focusMyLangBtn.hidden = false;
   }
 }
@@ -1157,37 +1302,29 @@ async function runCinematicLanguageFocus(targetId, { scrollToAtlas = false } = {
   });
 }
 
-function setLanguage(code, { userInitiated = false } = {}) {
+/** The language to find on the map. The language of the site stays as it is. */
+function chooseMapLanguage(id) {
+  state.mapLang = { nodeId: id, chosen: true };
+  store.set('pranostratic_map_lang', id);
+  updateMapLanguageUI();
+  runCinematicLanguageFocus(id, { scrollToAtlas: true });
+}
+
+/** The language of the interface and of the Wikipedia texts. The map stays where it is. */
+function setLanguage(code) {
   state.lang = code;
-  if (userInitiated) {
-    store.set('pranostratic_lang', code);
-  }
-  const meta = getLangMeta(code);
-  els.activeLangLabel.textContent = meta.native;
+  els.activeLangLabel.textContent = getLangMeta(code).native;
   applyTranslations(code);
   renderFamilyShowcase();
   renderFamilyQuickBar();
   renderArchivalTabs();
   renderArchivalGrid();
-  renderLanguageModal();
-
-  if (userInitiated && meta.nodeId && state.data?.nodes[meta.nodeId]) {
-    state.detected = {
-      ...(state.detected || {}),
-      uiLang: code,
-      nodeId: meta.nodeId,
-      browserTag: code,
-      matched: true,
-      source: 'user',
-    };
-  }
-  updateDetectedLanguageUI();
+  updateMapLanguageUI();
   if (state.renderer?.layoutNodes.size) state.renderer.render();
-
-  if (userInitiated && meta.nodeId && state.data?.nodes[meta.nodeId]) {
-    runCinematicLanguageFocus(meta.nodeId, { scrollToAtlas: true });
-  } else if (state.selectedId) {
+  if (state.selectedId) {
+    const closed = els.inspector.classList.contains('collapsed');
     selectNode(state.selectedId, { skipFocus: true, keepHash: true });
+    els.inspector.classList.toggle('collapsed', closed);
   }
 }
 
@@ -1362,8 +1499,7 @@ function bindUI() {
   els.visibleNodesCounter?.addEventListener('click', toggleAllNodes);
 
   const triggerMyLangFocus = () => {
-    const targetId = state.detected?.nodeId || resolveNodeIdForLang(state.lang, state.data?.nodes);
-    if (targetId) runCinematicLanguageFocus(targetId, { scrollToAtlas: true });
+    if (state.mapLang.nodeId) runCinematicLanguageFocus(state.mapLang.nodeId, { scrollToAtlas: true });
   };
   els.focusMyLangBtn?.addEventListener('click', triggerMyLangFocus);
   els.heroDetectedPill?.addEventListener('click', triggerMyLangFocus);
@@ -1450,9 +1586,18 @@ function bindUI() {
     renderArchivalGrid();
   });
 
-  // Language modal controls
-  els.openLangModalBtn.addEventListener('click', openLangModal);
-  els.heroOpenLangsBtn.addEventListener('click', openLangModal);
+  // Language window: the header opens the languages of the site, the other buttons those of the map
+  els.openLangModalBtn.addEventListener('click', () => openLangModal('site'));
+  els.heroOpenLangsBtn.addEventListener('click', () => openLangModal('map'));
+  els.openMapLangsBtn.addEventListener('click', () => openLangModal('map'));
+  els.langModeSwitchBtn.addEventListener('click', () => {
+    setLangDialog({ mode: state.langDialog.mode === 'site' ? 'map' : 'site', tab: 'living' });
+  });
+  els.langSearchInput.addEventListener('input', renderLangDialog);
+  els.langSearchInput.addEventListener('keydown', (e) => {
+    // Enter takes the first match
+    if (e.key === 'Enter' && els.langSearchInput.value.trim()) els.langPanel.querySelector('button')?.click();
+  });
   els.closeLangModalBtn.addEventListener('click', closeLangModal);
   els.langModal.addEventListener('click', (e) => {
     if (e.target === els.langModal) closeLangModal();
@@ -1467,22 +1612,8 @@ function bindUI() {
     }
   });
 
-  document.querySelectorAll('.modal-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      document.querySelectorAll('.modal-tab').forEach(tBtn => {
-        const active = tBtn === tab;
-        tBtn.classList.toggle('active', active);
-        tBtn.setAttribute('aria-selected', String(active));
-      });
-      const which = tab.dataset.langTab;
-      els.langTabLiving.hidden = which !== 'living';
-      els.langTabArchival.hidden = which !== 'archival';
-      els.langTabAllMap.hidden = which !== 'allmap';
-    });
-  });
-
-  els.modalAllMapSearch.addEventListener('input', () => {
-    renderModalAllMapList(els.modalAllMapSearch.value);
+  els.langTabs.querySelectorAll('.modal-tab').forEach(tab => {
+    tab.addEventListener('click', () => setLangDialog({ tab: tab.dataset.langTab }));
   });
 
   bindSearch();
@@ -1535,12 +1666,11 @@ async function init() {
 
   bindUI();
 
-  // Auto-detect visitor browser language (?lang= > saved choice > navigator.languages)
+  // Two separate choices, each with its own memory: the language of the site and the language to find on the map
   const params = new URLSearchParams(window.location.search);
   const queryLang = params.get('lang');
-  const savedLang = store.get('pranostratic_lang');
-  state.detected = detectBrowserLanguage(state.data.nodes, { queryLang, savedLang });
-  setLanguage(state.detected.uiLang, { userInitiated: false });
+  state.mapLang = pickMapLanguage(state.data.nodes, { queryLang, savedId: store.get('pranostratic_map_lang') });
+  setLanguage(pickSiteLanguage({ queryLang, savedLang: store.get('pranostratic_lang') }));
 
   state.renderer.render();
   // Before the entry below: a later fit would cancel its camera move
@@ -1558,15 +1688,15 @@ async function init() {
     window.addEventListener(evt, cancelAutoScroll, { once: true, passive: true });
   });
 
-  // Route entry choreography: #node= deep-link vs browser auto-detected language focus
+  // Route entry choreography: #node= deep-link vs flight to the visitor's language
   const hash = window.location.hash;
   const hashMatch = hash.match(/^#node=([0-9a-z]{26})$/);
   if (hashMatch && state.data.nodes[hashMatch[1]]) {
     jumpToNodeOnAtlas(hashMatch[1], false);
     scrollToSection('atlas', 'instant');
     whenLayoutSettles().then(() => { if (!state.autoEntryCancelled) scrollToSection('atlas', 'instant'); });
-  } else if (state.detected?.nodeId && state.data.nodes[state.detected.nodeId]) {
-    const targetId = state.detected.nodeId;
+  } else if (state.mapLang.nodeId) {
+    const targetId = state.mapLang.nodeId;
     const isAtlasDirect = hash === '#atlas' || Boolean(queryLang);
     const isOtherAnchor = hash === '#archival' || hash === '#families';
 

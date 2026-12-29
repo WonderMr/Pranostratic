@@ -70,7 +70,7 @@
           <kbd>/</kbd>
         </button>
 
-        <button class="icon-pill lang-trigger" id="openLangModalBtn" type="button">
+        <button class="icon-pill lang-trigger" id="openLangModalBtn" type="button" title="Язык сайта" data-i18n-title="siteLangTitle">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
           <span id="activeLangLabel">Русский</span>
           <span class="lang-chevron">▾</span>
@@ -100,7 +100,7 @@
         </h1>
 
         <p class="hero-lead reveal" data-i18n="heroLead">
-          Исследуйте живые и вымершие языки Евразии, Африки и Арктики на интерактивном радиальном веере. Переключайтесь между языками самой карты, открывайте карточку каждого узла и статьи Википедии (у 1 062 узлов) и путешествуйте по Залу архивных языков †.
+          Исследуйте живые и вымершие языки Евразии, Африки и Арктики на интерактивном радиальном веере. Найдите на карте свой язык, открывайте карточку каждого узла и статьи Википедии (у 1 062 узлов) и путешествуйте по Залу архивных языков †.
         </p>
 
         <div class="hero-cta reveal">
@@ -113,14 +113,14 @@
             <span data-i18n="ctaArchival">Архивные языки</span>
           </a>
           <button type="button" class="btn btn-ghost" id="heroOpenLangsBtn">
-            <span data-i18n="ctaChooseLang">Языки карты (34 + архив)</span>
+            <span data-i18n="ctaChooseLang">Найти язык на карте</span>
           </button>
         </div>
 
         <!-- Auto-detected Browser Language Spotlight Pill -->
         <button type="button" class="hero-detected-pill reveal" id="heroDetectedPill" hidden>
           <span class="detected-pulse" aria-hidden="true"></span>
-          <span class="detected-prefix" data-i18n="detectedPrefix">Автодетект языка</span>
+          <span class="detected-prefix" id="heroDetectedPrefix" data-i18n="detectedPrefix">Автодетект языка</span>
           <strong class="detected-lang-name" id="heroDetectedName">Русский язык</strong>
           <span class="detected-path" id="heroDetectedPath"></span>
           <span class="detected-cta" data-i18n="detectedFocusCta">Сфокусироваться на веере →</span>
@@ -213,6 +213,10 @@
           <button type="button" class="tool-btn" id="toggleToolsBtn" aria-expanded="true" aria-controls="canvasControls toolbarFilters" title="Скрыть фильтры и настройки карты" data-i18n-title="titleToolsHide">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
             <span class="tool-btn-label" data-i18n="toolsBtn">Фильтры</span>
+          </button>
+          <button type="button" class="tool-btn" id="openMapLangsBtn" aria-label="Найти язык на карте" title="Найти язык на карте" data-i18n-aria="ctaChooseLang" data-i18n-title="ctaChooseLang">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 6h11M4 12h7M4 18h6"/><circle cx="16.5" cy="14.5" r="3.5"/><path d="m19.2 17.2 2.3 2.3"/></svg>
+            <span class="tool-btn-label" data-i18n="mapLangsBtn">Языки</span>
           </button>
           <button type="button" class="tool-btn" id="fullscreenBtn" aria-pressed="false" aria-label="На весь экран" title="На весь экран" data-i18n-aria="titleFullscreen" data-i18n-title="titleFullscreen">
             <svg class="ico-enter" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
@@ -448,41 +452,36 @@
     </div>
   </footer>
 
-  <!-- MULTILINGUAL LANGUAGE PICKER MODAL (Living Languages by Family + Archival Tab) -->
+  <!-- LANGUAGE WINDOW: languages of the site, or languages of the map (js/app.js, renderLangDialog) -->
   <div class="modal-backdrop" id="langModal" hidden role="dialog" aria-modal="true" aria-labelledby="langModalTitle">
     <div class="modal-card">
       <div class="modal-header">
         <div>
-          <h3 id="langModalTitle" class="modal-title" data-i18n="langModalTitle">Языки карты</h3>
-          <p class="modal-sub" data-i18n="langModalSub">Выберите живой язык для интерфейса и описаний Википедии или перейдите в раздел «Архивные языки †» для древних и вымерших языков.</p>
+          <h3 id="langModalTitle" class="modal-title">Языки карты</h3>
+          <p class="modal-sub" id="langModalSub"></p>
         </div>
         <button type="button" class="modal-close" id="closeLangModalBtn" aria-label="Закрыть" data-i18n-aria="ariaClose">✕</button>
       </div>
 
-      <div class="modal-tabs" role="tablist">
-        <button type="button" class="modal-tab active" data-lang-tab="living" role="tab" aria-selected="true" data-i18n="tabLivingLangs">Живые языки карты (по 7 семьям)</button>
-        <button type="button" class="modal-tab" data-lang-tab="archival" role="tab" aria-selected="false">
-          <span class="dagger-badge">†</span>
-          <span data-i18n="tabArchivalLangs">Архивные языки (322)</span>
+      <div class="modal-search-box">
+        <input type="search" id="langSearchInput" autocomplete="off" aria-label="Поиск по языкам" data-i18n-aria="ariaLangSearch" placeholder="Например: армянский, Armenian, հայերեն" data-i18n-placeholder="langSearchPlaceholder" />
+        <button type="button" class="btn btn-ghost" id="langModeSwitchBtn"></button>
+      </div>
+
+      <div class="modal-tabs" id="langTabs" role="tablist">
+        <button type="button" class="modal-tab active" data-lang-tab="living" role="tab" aria-selected="true" aria-controls="langPanel">
+          <span data-i18n="tabLivingLangs">Живые языки</span> <span class="tab-count"></span>
         </button>
-        <button type="button" class="modal-tab" data-lang-tab="allmap" role="tab" aria-selected="false" data-i18n="tabAllMapLangs">Все 1 777 узлов карты</button>
+        <button type="button" class="modal-tab" data-lang-tab="archival" role="tab" aria-selected="false" aria-controls="langPanel">
+          <span class="dagger-badge">†</span>
+          <span data-i18n="tabArchivalLangs">Архивные языки</span> <span class="tab-count"></span>
+        </button>
+        <button type="button" class="modal-tab" data-lang-tab="all" role="tab" aria-selected="false" aria-controls="langPanel">
+          <span data-i18n="tabAllMapLangs">Все узлы карты</span> <span class="tab-count"></span>
+        </button>
       </div>
 
-      <div class="modal-body" id="langModalBody">
-        <!-- Tab 1: Living UI Languages grouped by the 7 families -->
-        <div class="lang-tab-panel" id="langTabLiving"></div>
-
-        <!-- Tab 2: Archival Languages Gateway -->
-        <div class="lang-tab-panel" id="langTabArchival" hidden></div>
-
-        <!-- Tab 3: Searchable Index of ALL 1,777 languages/nodes on the map -->
-        <div class="lang-tab-panel" id="langTabAllMap" hidden>
-          <div class="modal-search-box">
-            <input type="search" id="modalAllMapSearch" aria-label="Поиск по всем узлам" data-i18n-aria="ariaAllSearch" placeholder="Фильтр по всем 1 777 языкам и диалектам..." data-i18n-placeholder="searchPlaceholder" />
-          </div>
-          <div class="allmap-list" id="modalAllMapList"></div>
-        </div>
-      </div>
+      <div class="modal-body" id="langPanel"></div>
     </div>
   </div>
 

@@ -12,8 +12,9 @@ Node labels are in Russian; extinct languages are marked with `†` and uncertai
   - `meta.xml`, `styles.xml`: metadata and styles.
   - `Revisions/`: XMind's own revision history snapshots.
 - `scripts/export_web_data.py`: turns the map into `web/data/tree.json`. Holds the speaker estimates
-  (`DIRECT_SPEAKERS`; `COUNTED_IN_SIBLING` lists figures that a parent's sum leaves out) and the
-  corrections of Wikipedia links (`SECTION_ARTICLES`, `ARTICLE_FIXES`).
+  (`DIRECT_SPEAKERS`; `COUNTED_IN_SIBLING` lists figures that a parent's sum leaves out), the
+  corrections of Wikipedia links (`SECTION_ARTICLES`, `ARTICLE_FIXES`) and the rule for what the site lists
+  as a living language (`mark_living_languages()`, `ALSO_LANGUAGES`).
 - `scripts/glottolog.json`: Glottolog 5.4 codes and statuses of the map's nodes (`nodes`), languages that
   the exporter adds to the tree (`added`) and those left out (`notOnMap`). Codes, parents and Russian
   titles are edited by hand; `scripts/update_glottolog.py <edition>` refreshes names and statuses.
@@ -50,6 +51,8 @@ Top of the tree: Western Nostratic (Afroasiatic, Indo-European, Kartvelian) and 
 - Interface strings in `web/js/i18n.js`: Russian and English are complete, 30 languages have only the
   main labels, `so` and `kl` have none on purpose. Native speakers have not read the labels for sv, cy,
   ga, am, ha, kk, mn, te, kn and et.
+- The language of the site (`state.lang`) and the language to find on the map (`state.mapLang`) are separate
+  choices with separate memory: a change of one must not change the other.
 - The site shows no long dashes (`—`, `–`): use other punctuation or a hyphen in the page texts. The map keeps its
   dashes, and the exporter replaces them (`NOTE_DASHES`); `js/wiki-enricher.js` does so in Wikipedia's texts.
 - Default branch: `master`. Commit messages are short, in English or Russian ("today's work",
