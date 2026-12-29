@@ -126,6 +126,8 @@ SEMITIC_PARALLEL_EXCLUDE = {
 
 # Curated approximate L1 (native) speaker counts (order-of-magnitude Ethnologue/Wikipedia figures)
 # keyed by verified tree.json node IDs. Reconstructed/extinct nodes explicitly carry 0.
+# A comment that names a source and a year marks a figure read in that source on 2026-12-29;
+# "via Wikipedia" means the article's infobox or text, which cites the source. Figures without one are older estimates.
 DIRECT_SPEAKERS = {
     # Reconstructed / epigraphic non-living roots
     "5n3id5f041pdf9gc665nh09tv4": 0,  # прасемитский язык
@@ -136,7 +138,7 @@ DIRECT_SPEAKERS = {
     "7fg2s1quje3g9kddrivkcdfg7g": 70_000_000,   # Урду
     "4lopdqkfd00f3nrimo823s6nff": 237_000_000,  # Бенгальский язык
     "i96rif592cleijqqjkeij84r6l": 83_000_000,   # Маратхи
-    "1pcl7plcbtphos6iolv3kibem7": 115_000_000,  # Панджаби
+    "1pcl7plcbtphos6iolv3kibem7": 31_100_000,   # Панджаби (восточный): India census 2011; Pakistani speakers are under Лахнда
     "7sj1of0johbp7i5mn3jmdqi676": 58_000_000,   # Гуджарати
     "6is7ponesr65ktmuvvaf2v8dua": 52_000_000,   # Бходжпури
     "7sficp6kr0bdqct2fm1p4onvlc": 34_000_000,   # Майтхили
@@ -144,7 +146,7 @@ DIRECT_SPEAKERS = {
     "1jlv1mpqas1epadmsv2ohd6onu": 38_000_000,   # Авадхи
     "091gsfouk2tjtc6mopnhpfavth": 18_000_000,   # Чхаттисгархи
     "7nb7v858bvki1k7qaibaci7l3i": 35_000_000,   # Ория (одиа)
-    "c62ev0ce4ac29qgnec9bag272o": 32_000_000,   # Синдхи
+    "c62ev0ce4ac29qgnec9bag272o": 36_100_000,   # Синдхи: Pakistan census 2023, table 11 (34.40M) and India census 2011 via Wikipedia (1.68M, without Kutchi)
     "j4n61n735pfbd6br3de1npbv74": 16_000_000,   # Непальский язык
     "68s2s4hveguglpu0c6q1614bds": 16_000_000,   # Сингальский язык
     "58ihu3olp63sgieab5n4712rgh": 15_000_000,   # Ассамский язык
@@ -153,12 +155,26 @@ DIRECT_SPEAKERS = {
     "1gl7a0et88khrsen91n9ktq2e8": 2_600_000,    # Догри
     "9bsgbjidog5rkubg415ld3rd6a": 4_500_000,    # Цыганский (ромский)
     "60bl1td2s79nps1vk4o2ajhq7r": 350_000,      # Мальдивский язык
+    "19pmbjl1ndpri4ob8b91167i46": 88_900_000,  # Западный панджаби: Pakistan census 2023, table 11 ("Punjabi")
+    "71dn6gdt68v13krfgiqefkigmi": 28_800_000,  # Сирайки: Pakistan census 2023, table 11
+    "2mkfquts3pbrdiqit2ogro8t53": 5_600_000,  # Хиндко: Pakistan census 2023, table 11
+    "5e2ra9okiv5q9fbeof4t02ss4m": 2_500_000,  # Пахари-потвари: Lothers & Lothers 2010, "well over 2.5 million" in Pakistan via Wikipedia
+    "5kcskd3pkbd7crfbsh0g7ikakr": 12_700_000,  # Магахи: India census 2011 via Wikipedia
+    "1k77eaga2etu2g83itlg8t1u4s": 1_080_000,  # Ангика: Ethnologue 26 via Wikipedia, 2024; official figure, known to be an undercount
+    "ngu1qa3f9t7nuti6bpif9jbvl8": 10_400_000,  # Бхили: India census 2011 via Wikipedia (Bhili/Bhilodi with Wagdi and other varieties)
+    "sh679m54lkdo99uank3en3j9vq": 1_860_000,  # Кхандеши: India census 2011 via Wikipedia
+    "9g4c9ojhd89u9gluikv2sqdnvg": 1_030_000,  # Каччи: India census 2011 via Wikipedia; India only
+    "0qfvlj5j0ed0geedig35ro1ujt": 1_230_000,  # Гуджури: India census 2011 via Wikipedia; India only
+    "mb8s3l0o5pioac5pfjg9upo92g": 2_480_000,  # Гархвали: India census 2011 via Wikipedia
+    "3qacqp5o60tififd95k1vsgh33": 2_080_000,  # Кумаони: India census 2011 via Wikipedia
+    "b3021nq9aipj9qce31e3090ver": 1_120_000,  # Кангри: India census 2011 via Wikipedia
+    "156203jtve241d6o7humg8fp9u": 1_100_000,  # Шина: Ethnologue 22 via Wikipedia, 2018
+    "244vcjfei37pkthkfsa1ri5fna": 1_040_000,  # Кохистани: Pakistan census 2023, table 11 ("Kohistani", may include neighbouring languages)
 
     # --- INDO-EUROPEAN: Iranian ---
-    "6sqoigbg25jumjd98265ag5pl3": 62_000_000,   # Персидский язык
-    "3hghvlltpl1focsvi38ghc3n4c": 12_000_000,   # Дари
-    "0gucrshs69tvv0cvl9gh67ppup": 8_000_000,    # дари (dup/variant)
-    "6ra8os6qp6b4c65713ou18d3iq": 9_000_000,    # Таджикский язык
+    "6sqoigbg25jumjd98265ag5pl3": 91_200_000,   # Персидский язык: Ethnologue 28 via Wikipedia, 2023-2024; Iranian Persian 65.4M, Dari 15.2M and Tajik 10.5M together
+    "3hghvlltpl1focsvi38ghc3n4c": 15_200_000,   # Дари: Ethnologue 28 via Wikipedia, 2024
+    "6ra8os6qp6b4c65713ou18d3iq": 10_500_000,   # Таджикский язык: Ethnologue 28 via Wikipedia, 2022-2023
     "00udbth31cv0snrbcgrlu3tv1m": 45_000_000,   # Пушту
     "6emtp8kddfjed3p481hgn6vq8v": 16_000_000,   # Курманджи
     "7u95ho5gmbnlklr1kie5rrpuq7": 7_500_000,    # Сорани
@@ -167,6 +183,11 @@ DIRECT_SPEAKERS = {
     "6g6g0pbrcgl23cevjraltkda7v": 3_500_000,    # Мазандеранский
     "59tlmc49u910g1etjivd1gau95": 3_000_000,    # Гилянский
     "32g350eknd0br2g06tf847ecmr": 1_000_000,    # Талышский
+    "2sedh5i7o6ku908dv7o3n14a95": 5_000_000,  # Хазарейский: Ethnologue 28 via Wikipedia, 2023
+    "3s6ii2d3pj6fu54124eba20rvr": 1_480_000,  # Зазаки: Ethnologue 25 via Wikipedia, 2022
+    "7jdrg4arfmsn4sunfinloq4olo": 2_000_000,  # севернолурский: Encyclopaedia Iranica 2012, lower bound of "2 to 3 million"
+    "6m98fs218c7t4rc6lq42o9979i": 1_000_000,  # южнолурский: Encyclopaedia Iranica 2012, "close to a million"
+    "75f4d5qmtjhk1c342rh0nmvoap": 1_000_000,  # Бахтиярский: Encyclopaedia Iranica 2012, "over a million"
     "1bs92qfp1s4tu2jajg3e7n6p8i": 580_000,      # Осетинский язык
 
     # --- INDO-EUROPEAN: Italic / Romance ---
@@ -179,6 +200,11 @@ DIRECT_SPEAKERS = {
     "rot9qptj425k6riklf6pro1gil": 2_400_000,    # Галисийский язык
     "7pp2ug6d7s6o4h7e6u3o91httc": 1_000_000,    # Сардинский язык
     "m9jrdt4jp59ht66hhkk39uc2pt": 600_000,      # Окситанский язык
+    "omqs1g7csbh43g495dd43vggjm": 5_700_000,  # Неаполитанский: Ethnologue 18 via Wikipedia, 2002
+    "86m7j0cqjm0ni1ul05u7d2bcul": 4_700_000,  # Сицилийский: Ethnologue 18 via Wikipedia, 2002
+    "bovdgkt4f6r58ktec3kdipcqk3": 3_850_000,  # Венетский: Ethnologue 18 via Wikipedia, 2002
+    "v7r75740ehgjvbljo0o00scqji": 3_800_000,  # Ломбардский: Ethnologue 18 via Wikipedia, 2002
+    "ulu81og37c1n8gtfr25i0ur93q": 2_000_000,  # Пьемонтский: Ethnologue 19 via Wikipedia, 2012
 
     # --- INDO-EUROPEAN: Germanic ---
     "s7q9bamchi1lnv24a2vilt5mju": 380_000_000,  # Английский язык
@@ -197,6 +223,8 @@ DIRECT_SPEAKERS = {
     "vhom6kcqgjsihgtoqs8glgvjjd": 400_000,      # Западнофризский язык
     "ruvr29pfq7k100vp4dekap9rij": 360_000,      # Исландский язык
     "tkj7crm0lrm4f4fen2ft8n69jb": 72_000,       # Фарерский язык
+    "gnfqbpmso7087n73m6kl2c9eqm": 14_600_000,  # Баварско-австрийские диалекты: Ethnologue 26 via Wikipedia, 2012
+    "cn9u5k0j7ueh64l8obcevje9s1": 800_000,  # Лимбургский: Maastricht University 2025
 
     # --- INDO-EUROPEAN: Balto-Slavic ---
     "54b73c7irr4ekrfr9g74k9vtqb": 150_000_000,  # Русский язык
@@ -238,6 +266,10 @@ DIRECT_SPEAKERS = {
     "272c4h9u82cstjp3cr1vskga2l": 9_500_000,    # тигринья (Traditional)
     "27ead2nasqrgkco07dk3n3t3n3": 9_500_000,    # тигринья (Hetzron)
     "3obb7u0sne011dkvpst5agoou2": 500_000,      # северо-восточные новоарамейские
+    "6e25eg9scm5eif1v9q9omc41s8": 1_000_000,  # тигре (Traditional): Ethnologue 28 via Wikipedia, 2022-2024
+    "rftp867ml63ur3gs0nm9tqvndr": 1_000_000,  # тигре (Hetzron): Ethnologue 28 via Wikipedia, 2022-2024
+    "5260ork33gaus9tfak9563gm0r": 881_000,  # селти (Traditional): Ethiopia census 2007 in Ethnologue 27 via Wikipedia
+    "1t709u81si6dvdsruphslmf02a": 3_600_000,  # харари, аргобба, гураге (Hetzron): sum of Sebat Bet Gurage 2.47M (2022), Silt'e 0.88M (2007), Soddo 0.26M (1994), Harari 0.03M (2007), Ethnologue via Wikipedia
 
     # --- AFROASIATIC: Chadic, Cushitic, Berber, Omotic ---
     "52msbfhjsg5tuptujp8ih7hovn": 54_000_000,   # хауса
@@ -253,6 +285,11 @@ DIRECT_SPEAKERS = {
     "6b6haq871tj1nhkq3a2epgju9i": 4_500_000,    # северомарокканские (рифский)
     "5imhnok7g5apa9fqie0og9q3m8": 3_500_000,    # южноберберские/туарегские
     "7mif0afq86ulvuf2826bmtev8a": 2_500_000,    # североалжирские (шавия)
+    "2forpj07a5q05v8dq8o78jme6c": 2_760_000,  # бедауйе: Ethnologue 27 via Wikipedia, 2022-2023
+    "21nt50pk7947gcm9k506os75tl": 1_400_000,  # дараса (гедео): Ethnologue 25 via Wikipedia, 2018
+    "7aknquohpu3rblfhtj3rmh3c3b": 2_700_000,  # веламо (волайта): Ethnologue 27 via Wikipedia, 2022
+    "68cihhv5dd28519bkrs2o9co1g": 1_600_000,  # гему (гамо): Ethnologue 27 via Wikipedia, 2007-2018
+    "7off57erb0e79jimushb2s7b5g": 834_000,  # кефа: Ethiopia census 2007 via Wikipedia
 
     # --- KARTVELIAN ---
     "a72n214r7pes6oh713u2q5t1vi": 4_000_000,    # Грузинский язык
@@ -267,6 +304,7 @@ DIRECT_SPEAKERS = {
     "25k6obor3k7h0sd6av0d53ljjf": 16_000_000,   # казахский
     "0uduipqen2h7clvo5jolpmp0t9": 11_000_000,   # уйгурский
     "1ghjbg7ulqe638r08h47l9oi23": 7_500_000,    # туркменский
+    "7q0088h4s26n0qgpr77l6s2d42": 1_020_000,  # кашкайский: Ethnologue 26 via Wikipedia, 2021
     "7bn4m5e5tdv6osgsl434suun8a": 5_200_000,    # киргизский
     "4lqo3g86ph8ndb9mrfr68370nc": 5_200_000,    # татарский
     "69ek4pll543v79t7d4aqgbb381": 1_200_000,    # башкирский
@@ -302,6 +340,7 @@ DIRECT_SPEAKERS = {
     "rtmhc0qf97va5aija9hupdvar0": 2_800_000,    # Брауи
     "luln3iii1libc6uk8gomnggs5v": 2_100_000,    # Курух
     "stiit84um13ft355ot4p0uqnqk": 1_850_000,    # Тулу
+    "cbfc3or2c09shknvursdqtdpg2": 941_000,  # Куи: India census 2011 via Wikipedia
     "ne28hemvl66amns5c9gfndn64s": 120_000,      # Кодагу
     "thso8g6icad67bitien07mfo5v": 135_000,      # Бадага
 
@@ -329,6 +368,16 @@ DIRECT_SPEAKERS = {
     "q3mp60mm252bcmtvvk9j00l8ob": 600,          # Инувиалуктун
     "f43cb4e4cbtba4qalm7b9v6g50": 150,          # Алеутский язык
     "f6r13dmkqi2d348mug9ghn2dki": 50,           # Науканский язык
+}
+
+# These languages have a figure of their own, but their speakers are already in the figure of a neighbouring node.
+# The atlas shows the figure; the parent's sum leaves it out, so nobody is counted twice.
+COUNTED_IN_SIBLING = {
+    "omqs1g7csbh43g495dd43vggjm",  # Неаполитанский: the 65M of Italian exceed the population of Italy
+    "86m7j0cqjm0ni1ul05u7d2bcul",  # Сицилийский: same
+    "u257me8al575bramuufhc0q1me",  # Галло-итальянская подгруппа: same
+    "cn9u5k0j7ueh64l8obcevje9s1",  # Лимбургский: the 25M of Dutch cover the Netherlands and Flanders
+    "5e2ra9okiv5q9fbeof4t02ss4m",  # Пахари-потвари: the Pakistani census has no such option, speakers in Punjab are returned as Punjabi
 }
 
 # The map links many branches to a section of an overview article ("Индоевропейские языки#Славянская_группа").
@@ -559,7 +608,7 @@ def main():
 
     root_id, _, _, _ = walk(root_topic)
 
-    # Bottom-up L1 speaker aggregation (avoids double-counting Semitic parallels & sub-dialects).
+    # Bottom-up L1 speaker aggregation (avoids double-counting Semitic parallels, sub-dialects & COUNTED_IN_SIBLING).
     # Only figures from DIRECT_SPEAKERS count. speakersKind says what speakersTotal is:
     #   direct      a figure given for this node
     #   aggregated  the sum of the figures below it
@@ -583,6 +632,8 @@ def main():
             c_val = aggregate_speakers(cid, ancestor_has_direct or direct is not None)
             if tid == SEMITIC_ROOT_ID and cid in SEMITIC_PARALLEL_EXCLUDE:
                 parallel += c_val
+            elif cid in COUNTED_IN_SIBLING:
+                continue
             else:
                 total += c_val
         # Both Semitic classifications hold the same languages: take the fuller count, never their sum
