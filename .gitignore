@@ -1,0 +1,7 @@
+.cloudflare/
+.DS_Store
+__pycache__/
+*.pyc
+.*.lock
+history.md
+data/memory/
